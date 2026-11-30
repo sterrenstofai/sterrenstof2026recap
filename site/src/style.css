@@ -281,6 +281,28 @@ main { position: relative; z-index: 1; }
 .werk__duo .werk__stuk:last-child { margin-top: 16svh; }
 .werk__media--poster { aspect-ratio: 3432 / 4989; }
 
+/* ---------- 07 t/m 10 · vier merken ---------- */
+.merken { position: relative; z-index: 3; background: var(--papier); color: var(--blauw); padding: 18svh max(24px, 7vw) 16svh; }
+.merken::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .22; mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35  0 0 0 0 .3  0 0 0 0 .2  0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+.merken__kop { text-align: center; margin: 0 auto 16svh; display: flex; flex-direction: column; align-items: center; }
+.merken__kop .moment__kop span:first-child { opacity: .78; }
+.case {
+  display: grid; grid-template-columns: 5fr 7fr; grid-template-areas: 'tekst groot' 'klein groot';
+  gap: 36px 56px; align-items: start; margin: 0 auto 22svh; max-width: 1240px;
+}
+.case--om { grid-template-columns: 7fr 5fr; grid-template-areas: 'groot tekst' 'groot klein'; }
+.case__tekst { grid-area: tekst; display: flex; flex-direction: column; align-items: flex-start; padding-top: 4svh; }
+.case__naam { margin: 22px 0 0; font-weight: 500; font-size: clamp(34px, 3.6vw, 54px); line-height: 1.02; letter-spacing: -.02em; }
+.case__regel { margin: 18px 0 0; font-size: 17px; line-height: 1.5; max-width: 24em; }
+.case__link { margin-top: 22px; color: var(--blauw); text-decoration: none; display: inline-flex; align-items: center; gap: 10px; min-height: 44px; }
+.case__link::after { content: '→'; font-family: var(--sans); font-size: 15px; transition: transform .3s; }
+.case__link:hover::after, .case__link:focus-visible::after { transform: translateX(4px); }
+.case__groot { grid-area: groot; margin: 0; }
+.case__klein { grid-area: klein; margin: 0; width: 72%; }
+.case--om .case__klein { margin-left: auto; }
+.case__media { display: block; width: 100%; height: auto; border-radius: 4px; background: #e7dcc3; }
+
 /* ---------- volgend moment ---------- */
 .volgende { position: relative; z-index: 3; min-height: 100svh; display: grid; place-items: center; background: var(--papier); color: var(--blauw); }
 .volgende p { opacity: .6; padding: 0 24px; text-align: center; }
@@ -299,6 +321,10 @@ main { position: relative; z-index: 1; }
   .werk__stuk--a, .werk__stuk--b { width: 82%; margin-top: 0; }
   .werk__stuk--b { margin-left: auto; }
   .werk__duo { grid-template-columns: 1fr; gap: 28px; }
+  .merken { padding: 12svh 22px 10svh; }
+  .case, .case--om { grid-template-columns: 1fr; grid-template-areas: 'groot' 'tekst' 'klein'; gap: 24px; margin-bottom: 14svh; }
+  .case__tekst { padding-top: 0; }
+  .case__klein { width: 70%; margin-left: auto; }
   .werk__duo .werk__stuk:last-child { margin-top: 0; width: 82%; margin-left: auto; }
   .cijfers { grid-template-columns: 1fr; padding: 16svh 22px 10svh; gap: 40px; }
   .cijfers__tekst { justify-self: center; text-align: center; order: 1; }

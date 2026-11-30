@@ -123,6 +123,7 @@ function setupScroll() {
   };
   ScrollTrigger.create({ trigger: '#explorius', start: 'top bottom', end: 'bottom top', onToggle: (self) => { zicht.ex = self.isActive; kies(); } });
   setupExplorius();
+  setupMerken();
   ScrollTrigger.create({ trigger: '#sheltersuit', start: 'top bottom', end: 'bottom top', onToggle: (self) => { zicht.ss = self.isActive; kies(); } });
   setupSheltersuit();
   ScrollTrigger.create({ trigger: '#slo', start: 'top bottom', end: 'bottom top', onToggle: (self) => { zicht.slo = self.isActive; kies(); } });
@@ -383,11 +384,35 @@ function setupExplorius() {
   momentTekst('#explorius');
 }
 
+/* ---------- 07 t/m 10 · vier merken ---------- */
+function setupMerken() {
+  if (reduced) return;
+  const kop = SplitText.create('#merken-kop', { type: 'words, chars' });
+  gsap.set(kop.chars, { opacity: 0 });
+  gsap.to(kop.chars, { opacity: 1, duration: 2, ease: 'power1.out', stagger: 0.02, scrollTrigger: { trigger: '#merken-kop', start: 'top 80%' } });
+  gsap.utils.toArray('.case').forEach((c) => {
+    const lijn = c.querySelector('.index__lijn');
+    const omtrek = 2 * Math.PI * 28;
+    lijn.style.strokeDasharray = omtrek;
+    gsap.set(lijn, { strokeDashoffset: omtrek });
+    gsap.set([c.querySelector('.index__nr'), c.querySelector('.case__naam'), c.querySelector('.case__regel'), c.querySelector('.case__link')], { opacity: 0, y: 12 });
+    gsap.timeline({ scrollTrigger: { trigger: c, start: 'top 75%' } })
+      .to(lijn, { strokeDashoffset: 0, duration: 2, ease: 'power3.inOut' }, 0)
+      .from(c.querySelector('.index__svg'), { rotation: -360, duration: 2, ease: 'power3.inOut', transformOrigin: '50% 50%' }, 0)
+      .to(c.querySelector('.index__nr'), { opacity: 1, y: 0, duration: 0.8 }, 1)
+      .to([c.querySelector('.case__naam'), c.querySelector('.case__regel'), c.querySelector('.case__link')], { opacity: 1, y: 0, duration: 1.6, ease: 'power3.out', stagger: 0.15 }, 0.5)
+      .fromTo(c.querySelector('.case__groot .case__media'), { clipPath: 'inset(100% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.6, ease: 'power3.out' }, 0.1)
+      .fromTo(c.querySelector('.case__klein .case__media'), { clipPath: 'inset(100% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.6, ease: 'power3.out' }, 0.45);
+    // het kleine beeld schuift trager mee dan het grote
+    gsap.fromTo(c.querySelector('.case__klein'), { y: 60 }, { y: -60, ease: 'none', scrollTrigger: { trigger: c, start: 'top bottom', end: 'bottom top', scrub: true } });
+  });
+}
+
 /* ---------- momenten: welke stip is aan ---------- */
 function setupMomenten() {
   const stippen = [...document.querySelectorAll('.momenten__stippen li')];
   const zet = (i) => stippen.forEach((s, k) => s.classList.toggle('is-nu', k === i));
-  [['#opening', 0], ['#kaart', 0], ['#blauw', 1], ['#reis', 2], ['#slo', 3], ['#slo-werk', 3], ['#sheltersuit', 4], ['#ss-werk', 4], ['#explorius', 5]].forEach(([sel, i]) => {
+  [['#opening', 0], ['#kaart', 0], ['#blauw', 1], ['#reis', 2], ['#slo', 3], ['#slo-werk', 3], ['#sheltersuit', 4], ['#ss-werk', 4], ['#explorius', 5], ['.case:nth-of-type(1)', 6], ['.case:nth-of-type(2)', 7], ['.case:nth-of-type(3)', 8], ['.case:nth-of-type(4)', 9]].forEach(([sel, i]) => {
     ScrollTrigger.create({ trigger: sel, start: 'top 50%', end: 'bottom 50%', onToggle: (self) => self.isActive && zet(i) });
   });
 }
