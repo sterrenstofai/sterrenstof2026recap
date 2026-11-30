@@ -9,6 +9,12 @@ export default defineConfig({
     outDir: '../dist',
     emptyOutDir: true,
     assetsInlineLimit: 0,
+    rollupOptions: {
+      input: {
+        main: 'site/index.html',
+        labGolf: 'site/lab/golf/index.html',
+      },
+    },
   },
   server: {
     host: true,
