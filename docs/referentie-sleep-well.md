@@ -1,5 +1,11 @@
 # Referentie: sleep-well-creatives.com
 
+> **Lees eerst `docs/sleep-well-analyse.md`.** Daarin staat de gemeten analyse (30 november 2026). Waar die afwijkt van dit document, geldt de analyse. De belangrijkste correcties:
+> - Er "vegen" geen blauwe vormen over het scherm en de camera zakt niet. De scène zelf verschijnt: eerst een effen blauwe kopie via een ruismasker, dan het getextureerde model, en beide draaien in.
+> - De titel komt niet letter voor letter, maar via een zacht diagonaal masker over 8 seconden.
+> - Er wordt niets vastgezet. Alle 3D-scènes staan in één vast canvas achter de pagina; HTML-secties schuiven eroverheen.
+> - De boog vlakt niet af: het is een vaste vorm die meescrolt.
+
 Bekeken in een echte browser op 30 november 2026, van de opening tot en met de tunnel. De rest komt uit de screenshots van Thijs (`assets/referentie-sleep-well/`) en uit de tekst van de pagina. Bekijk de site zelf opnieuw voordat je bouwt; deze beschrijving is gemaakt op basis van stills en mist de timing.
 
 ## Wat het is
