@@ -116,10 +116,10 @@ function setupScroll() {
     });
   }
   // welke scène het canvas toont: de opening, de tunnel, of niets (als een sectie het bedekt)
-  const zicht = { opening: true, reis: false, slo: false, ss: false, ex: false, slot: false };
+  const zicht = { opening: true, reis: false, slo: false, ss: false, ex: false, jtb: false, slot: false };
   const kies = () => {
-    renderen = zicht.opening || zicht.reis || zicht.slo || zicht.ss || zicht.ex || zicht.slot;
-    if (golf) golf.state.scene = zicht.ex ? 'skelet' : zicht.ss ? 'abri' : zicht.slo ? 'zuilen' : zicht.reis ? 'tunnel' : 'opening';
+    renderen = zicht.opening || zicht.reis || zicht.slo || zicht.ss || zicht.ex || zicht.jtb || zicht.slot;
+    if (golf) golf.state.scene = zicht.jtb ? 'kaarten' : zicht.ex ? 'skelet' : zicht.ss ? 'abri' : zicht.slo ? 'zuilen' : zicht.reis ? 'tunnel' : 'opening';
   };
   ScrollTrigger.create({ trigger: '#explorius', start: 'top bottom', end: 'bottom top', onToggle: (self) => { zicht.ex = self.isActive; kies(); } });
   // slot: terug bij de golf. De wereld zakt van boven terug op zijn plek.
@@ -130,6 +130,8 @@ function setupScroll() {
   });
   setupSlot();
   setupExplorius();
+  ScrollTrigger.create({ trigger: '#jtb', start: 'top bottom', end: 'bottom top', onToggle: (self) => { zicht.jtb = self.isActive; kies(); } });
+  setupJtb();
   setupMerken();
   ScrollTrigger.create({ trigger: '#sheltersuit', start: 'top bottom', end: 'bottom top', onToggle: (self) => { zicht.ss = self.isActive; kies(); } });
   setupSheltersuit();
@@ -233,7 +235,7 @@ function setupCijfers() {
 /* ---------- reis in de golf ---------- */
 function setupReis() {
   const woord = $('#reisWoord');
-  const woorden = ['AI.', 'Tempo.', 'Verandering.', 'De golf komt toch.'];
+  const woorden = ['Verandering.', 'Vernieuwing.', 'AI.', 'Samen erdoorheen.'];
   let nu = 0;
   const wissel = (i) => {
     if (i === nu) return;
@@ -391,6 +393,25 @@ function setupExplorius() {
   momentTekst('#explorius');
 }
 
+/* ---------- 06 · Jähnig + ter Braak ---------- */
+function setupJtb() {
+  const k = golf && golf.kaarten;
+  if (reduced || !k) {
+    if (k) { REVEAL.kaartEcht.value = 2; REVEAL.kaartKopie.value = 2; Object.assign(k, { draai: 0, schaal: 1, aan: 1 }); }
+  } else {
+    const tl = gsap.timeline({ paused: true, defaults: { duration: 6, ease: 'power4.out' } }).timeScale(0.75)
+      .fromTo(REVEAL.kaartKopie, { value: -0.85 }, { value: 1.2 }, 0)
+      .fromTo(REVEAL.kaartEcht, { value: -0.85 }, { value: 1.2 }, 0.3)
+      .fromTo(k, { draai: Math.PI * 0.5 }, { draai: 0, duration: 3 }, 0)
+      .fromTo(k, { schaal: 0.7 }, { schaal: 1, duration: 3, ease: 'power4.inOut' }, 0)
+      .fromTo(k, { aan: 0 }, { aan: 1, duration: 3, ease: 'power2.out' }, 1.5);
+    ScrollTrigger.create({ trigger: '#jtb', start: 'top 85%', once: true, onEnter: () => tl.play() });
+    ScrollTrigger.create({ trigger: '#jtb', start: 'top top', end: 'bottom top', scrub: true, onUpdate: (self) => { k.scroll = self.progress; } });
+  }
+  momentTekst('#jtb');
+  werkOpent('#jtb-werk');
+}
+
 /* ---------- 07 t/m 10 · vier merken ---------- */
 function setupMerken() {
   if (reduced) return;
@@ -461,7 +482,7 @@ function setupSlot() {
 function setupMomenten() {
   const stippen = [...document.querySelectorAll('.momenten__stippen li')];
   const zet = (i) => stippen.forEach((s, k) => s.classList.toggle('is-nu', k === i));
-  [['#opening', 0], ['#kaart', 0], ['#blauw', 1], ['#reis', 2], ['#slo', 3], ['#slo-werk', 3], ['#sheltersuit', 4], ['#ss-werk', 4], ['#explorius', 5], ['.case:nth-of-type(1)', 6], ['.case:nth-of-type(2)', 7], ['.case:nth-of-type(3)', 8], ['.case:nth-of-type(4)', 9], ['#wal', 10], ['#slot', 11]].forEach(([sel, i]) => {
+  [['#opening', 0], ['#kaart', 0], ['#blauw', 1], ['#reis', 1], ['#slo', 2], ['#slo-werk', 2], ['#sheltersuit', 3], ['#ss-werk', 3], ['#explorius', 4], ['#jtb', 5], ['#jtb-werk', 5], ['.case:nth-of-type(1)', 6], ['.case:nth-of-type(2)', 7], ['.case:nth-of-type(3)', 8], ['.case:nth-of-type(4)', 9], ['#wal', 10], ['#slot', 11]].forEach(([sel, i]) => {
     ScrollTrigger.create({ trigger: sel, start: 'top 50%', end: 'bottom 50%', onToggle: (self) => self.isActive && zet(i) });
   });
 }

@@ -36,3 +36,20 @@ Uit de inhoud, maar daar nog als concept: "De golf komt toch. Zorg dat je een be
 - Geluid (achtergrondmuziek en de ingesproken brief van Thijs).
 - "The note": de brief van Thijs.
 - Controle op een echte telefoon en laptop (alleen in een browser zonder videokaart getest).
+
+## 30 november 2026, avond: concept, Hokusai en Jähnig + ter Braak
+
+**Concept:** "een golf van verandering en vernieuwing". Teksten aangepast:
+- Kaart 01: "2026 was een golf van verandering en vernieuwing. Wij voeren er met z'n vijven middenin."
+- Tunnel: Verandering. Vernieuwing. AI. Samen erdoorheen.
+- 03 SLO: "Het congres in een nieuw licht." 04 Sheltersuit: "Een nieuwe blik: een naam, geen etiket." 05 Explorius: "Vernieuwen met agents."
+- 06 Jähnig + ter Braak: "Geen website, een nieuwe manier."
+- 07–10: "Vier merken, vernieuwd."
+- Slot: "Verandering komt als een golf. Vernieuwing begint bij een vast punt." en "Wat is jouw berg?"
+
+**Nieuwe nummering (twaalf blijft twaalf):** de tunnel hoort bij 01 en heeft geen eigen nummer meer.
+01 De golf · 02 In cijfers · 03 SLO · 04 Sheltersuit · 05 Explorius · 06 Jähnig + ter Braak · 07–10 vier merken · 11 Aan wal · 12 De berg.
+
+**06 Jähnig + ter Braak:** drie woningkaarten (schermbeeld van hun site) zweven boven het landschap en swipen om de beurt naar rechts en links. Echt werk: schermbeelden van de swipe-sectie op laptop en telefoon, link naar de website. De hero-video van hun site (.mov) speelt niet in Chromium; die is daarom niet gebruikt.
+
+**Meer Hokusai:** elk 3D-moment is nu een gezicht op de berg, zoals zijn serie over de Fuji: berg, zon of maan, water, heuvels, wolkenbanden, vogels; bij Sheltersuit een sneeuwlandschap. De tekst staat in een titelkader met dubbele lijn, zoals op een houtsnede. De dennen staan in de code maar vallen in de huidige camerastandpunten buiten beeld.

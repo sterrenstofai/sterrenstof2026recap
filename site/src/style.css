@@ -338,6 +338,12 @@ main { position: relative; z-index: 1; }
 .knop--licht { background: transparent; color: var(--vel); }
 .knop:hover, .knop:focus-visible { background: var(--rood); border-color: var(--rood); color: var(--vel); outline: none; }
 
+.werk__raster--jtb { grid-template-columns: 2.2fr 1fr; align-items: end; }
+.werk__stuk--breed { margin: 0; }
+.werk__stuk--tel { margin: 0 0 8svh; }
+.werk__media--vrij { aspect-ratio: auto; }
+.werk__link { margin-top: 36px; }
+
 /* ---------- volgend moment ---------- */
 .volgende { position: relative; z-index: 3; min-height: 100svh; display: grid; place-items: center; background: var(--papier); color: var(--blauw); }
 .volgende p { opacity: .6; padding: 0 24px; text-align: center; }
@@ -356,6 +362,8 @@ main { position: relative; z-index: 1; }
   .werk__stuk--a, .werk__stuk--b { width: 82%; margin-top: 0; }
   .werk__stuk--b { margin-left: auto; }
   .werk__duo { grid-template-columns: 1fr; gap: 28px; }
+  .werk__raster--jtb { grid-template-columns: 1fr; }
+  .werk__stuk--tel { width: 70%; margin: 0 0 0 auto; }
   .merken { padding: 12svh 22px 10svh; }
   .wal { padding: 12svh 22px 14svh; }
   .uitje { grid-template-columns: 1fr; grid-template-areas: 'datum' 'naam' 'extra' 'beelden' 'ph'; }

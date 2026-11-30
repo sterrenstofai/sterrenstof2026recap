@@ -7,6 +7,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import ringPatroon from './img/ring-patroon.jpg';
 import abriPoster from './img/abri-poster.jpg';
+import jtbKaart from './img/jtb-kaart.jpg';
 
 const hex = (h) => {
   const c = new THREE.Color().setHex(h, THREE.LinearSRGBColorSpace); // ongewijzigd
@@ -61,6 +62,8 @@ export const REVEAL = {
   abriKopie: { value: -1 },
   skeletEcht: { value: -1 }, // en het houten skelet van Explorius
   skeletKopie: { value: -1 },
+  kaartEcht: { value: -1 },  // en de woningkaarten van Jähnig + ter Braak
+  kaartKopie: { value: -1 },
 };
 const revealChunk = /* glsl */ `
   uniform float uReveal;
@@ -1343,6 +1346,84 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
     renderer.render(postScene, postCam);
   }
 
+  /* ---------------- 06 · woningkaarten (Jähnig + ter Braak) ---------------- */
+  // Drie woningkaarten zweven boven het landschap. De bovenste swipet om de
+  // beurt naar rechts (bewaren) en naar links (past niet), zoals op hun site.
+  const kaarten = { scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(30, 1, 1, 900), draai: Math.PI * 0.5, schaal: 0.7, scroll: 0, aan: 0 };
+  const jMuis = new THREE.Group(), jGroep = new THREE.Group();
+  jMuis.add(jGroep); kaarten.scene.add(jMuis);
+  const jLand = maakLandschap(kaarten.scene, { reveal: 'kaartEcht', revealKopie: 'kaartKopie', berg: [-10, -300, 1.5], zon: [-40, 42, -340], dennen: [] });
+  const kTex = new THREE.TextureLoader().load(jtbKaart);
+  kTex.colorSpace = THREE.NoColorSpace; kTex.anisotropy = 4;
+  const kGeo = (() => {
+    // afgeronde kaart, verhouding 460 x 634
+    const w = 9.2, h = 12.68, r = 0.5, v = new THREE.Shape();
+    v.moveTo(-w / 2 + r, -h / 2); v.lineTo(w / 2 - r, -h / 2); v.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + r);
+    v.lineTo(w / 2, h / 2 - r); v.quadraticCurveTo(w / 2, h / 2, w / 2 - r, h / 2); v.lineTo(-w / 2 + r, h / 2);
+    v.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - r); v.lineTo(-w / 2, -h / 2 + r); v.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + r, -h / 2);
+    const g = new THREE.ShapeGeometry(v, 6);
+    const pos = g.attributes.position, uv = g.attributes.uv;
+    for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / w + 0.5, pos.getY(i) / h + 0.5);
+    return g;
+  })();
+  const kMat = flatMaterial({ map: kTex, reveal: 'kaartEcht', revealKopie: 'kaartKopie', fog: false, side: THREE.DoubleSide });
+  const achterMat = flatMaterial({ color: 0x2f3f9a, reveal: 'kaartEcht', revealKopie: 'kaartKopie', fog: false, side: THREE.DoubleSide });
+  const stapel = [];
+  for (let i = 0; i < 3; i++) {
+    const kaart = new THREE.Group();
+    const voor = new THREE.Mesh(kGeo, kMat);
+    const rug = new THREE.Mesh(kGeo, achterMat); rug.scale.set(1.04, 1.03, 1); rug.position.z = -0.12; // blauwe rand, kleur van hun site
+    kaart.add(rug, voor);
+    jGroep.add(kaart);
+    stapel.push(kaart);
+  }
+  function legKaarten(t) {
+    // cyclus van 3,2 s: even stilstaan, dan swipen
+    const cyc = reduced ? 0 : t / 3.2;
+    const n = Math.floor(cyc), f = cyc - n;
+    const richting = n % 2 ? -1 : 1;
+    const sw = Math.max(0, (f - 0.55) / 0.45);
+    const e = sw * sw * (3 - 2 * sw);
+    stapel.forEach((k, i) => {
+      // plek in de stapel: 0 = boven
+      const plek = (i - n % 3 + 3) % 3;
+      const doorschuif = plek > 0 ? e : 0; // de rest schuift op als de bovenste weg is
+      const p = plek - doorschuif;
+      k.position.set(p * -1.6 * (plek === 2 ? -1 : 1) * 0.6, 14 + p * 0.25, -p * 0.9);
+      k.rotation.set(0, 0, p * 0.07 * (plek === 2 ? -1 : 1));
+      k.renderOrder = 10 - plek;
+      if (plek === 0) {
+        k.position.x += richting * e * 26;
+        k.position.y += e * 3;
+        k.rotation.z = -richting * e * 0.55;
+      }
+    });
+  }
+
+  function renderKaarten(dt) {
+    const t = state.time;
+    const cam = kaarten.camera;
+    const staand = state.aspect < 0.9;
+    cam.fov = staand ? 50 : 30;
+    cam.aspect = state.aspect;
+    if (staand) { cam.position.set(0, 16, 62); cam.lookAt(0, 27, 0); }
+    else { cam.position.set(-14, 20, 70); cam.lookAt(-14, 14, 0); }
+    cam.updateProjectionMatrix();
+    jGroep.position.set(staand ? 0 : 3, kaarten.scroll * 7 - (staand ? 6 : 9), 0);
+    jGroep.rotation.y = kaarten.draai - 0.22 - kaarten.scroll * 0.2;
+    jGroep.scale.setScalar(kaarten.schaal * (staand ? 1.2 : 1.45));
+    jMuis.rotation.y += (state.mx * 0.06 - jMuis.rotation.y) * Math.min(1, dt * 1.2);
+    jMuis.rotation.x += (state.my * 0.025 - jMuis.rotation.x) * Math.min(1, dt * 1.2);
+    legKaarten(t);
+    jLand.update(t, cam, kaarten.aan);
+    postMat.uniforms.uNear.value = cam.near;
+    postMat.uniforms.uFar.value = cam.far;
+    renderer.setRenderTarget(rt);
+    renderer.render(kaarten.scene, cam);
+    renderer.setRenderTarget(null);
+    renderer.render(postScene, postCam);
+  }
+
   /* ---------------- camera ---------------- */
   // De camera staat stil. Alleen de wereld beweegt (onthulling, scrollen, muis).
   const state = {
@@ -1408,6 +1489,7 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
     if (state.scene === 'zuilen') { renderZuilen(dt); return; }
     if (state.scene === 'abri') { renderAbri(dt); return; }
     if (state.scene === 'skelet') { renderSkelet(dt); return; }
+    if (state.scene === 'kaarten') { renderKaarten(dt); return; }
     postMat.uniforms.uNear.value = camera.near;
     postMat.uniforms.uFar.value = camera.far;
     const t = state.time;
@@ -1458,6 +1540,7 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
     zuilen,
     abri,
     skelet,
+    kaarten,
     verwijderKopie() {}, // niet meer nodig: het blauwe stadium zit in de materialen
     dispose() { renderer.dispose(); rt.dispose(); },
   };
