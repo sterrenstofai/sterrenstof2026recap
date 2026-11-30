@@ -65,8 +65,15 @@ const revealChunk = /* glsl */ `
   // vlekkerig veld tussen -1 en 1
   float rField(vec3 p) { return (rNoise(p) * 0.65 + rNoise(p * 2.13 + 7.1) * 0.35) * 2.0 - 1.0; }
   bool revealHidden(vec3 p) { return uReveal < 1.15 && rField(p * 0.07) > uReveal; }
+  // Objecten kennen drie toestanden op dezelfde plek: onzichtbaar, effen blauw, echt.
+  // Zo beweegt het blauwe stadium altijd precies mee met het object.
+  uniform float uRevealKopie;
+  const vec3 KOPIE_KLEUR = vec3(0.078, 0.157, 0.353);
+  #define REVEAL_STAGE(P) { float rf_ = rField((P) * 0.07); \
+    if (uRevealKopie < 1.15 && rf_ > uRevealKopie) discard; \
+    if (uReveal < 1.15 && rf_ > uReveal) { gl_FragColor = vec4(KOPIE_KLEUR, 1.0); return; } }
 `;
-const revealUniform = (which) => ({ uReveal: REVEAL[which] });
+const revealUniform = (which) => ({ uReveal: REVEAL[which], uRevealKopie: REVEAL.kopie });
 
 function toonMaterial({ lit, shade, stripe = 0, stripeColor = PAL.inkt, side = THREE.FrontSide, fog = true, reveal = 'echt' }) {
   return new THREE.ShaderMaterial({
@@ -96,7 +103,7 @@ function toonMaterial({ lit, shade, stripe = 0, stripeColor = PAL.inkt, side = T
       ${fogChunk}
       ${revealChunk}
       void main() {
-        if (revealHidden(vW)) discard;
+        REVEAL_STAGE(vW)
         vec3 n = normalize(vN);
         if (!gl_FrontFacing) n = -n;
         float l = dot(n, uLight);
@@ -132,7 +139,7 @@ function outlineMaterial(width = 0.0021, reveal = 'echt') {
       uniform vec3 uInk;
       varying vec3 vW;
       ${revealChunk}
-      void main() { if (revealHidden(vW)) discard; gl_FragColor = vec4(uInk, 1.0); }`,
+      void main() { REVEAL_STAGE(vW) gl_FragColor = vec4(uInk, 1.0); }`,
   });
 }
 
@@ -164,7 +171,7 @@ function flatMaterial({ map = null, color = 0xffffff, side = THREE.FrontSide, re
       ${fogChunk}
       ${revealChunk}
       void main() {
-        if (revealHidden(vW)) discard;
+        REVEAL_STAGE(vW)
         vec3 col = uUseMap > 0.5 ? texture2D(uMap, vUv).rgb : uColor;
         col = applyFog(col, distance(vW, cameraPosition));
         gl_FragColor = vec4(col, 1.0);
@@ -290,12 +297,48 @@ function starMaterial(dpr) {
   });
 }
 
+// Mist in houtsnedestijl: zachte horizontale banen die traag drijven.
+function mistMaterial({ kleur = 0xc9d6e8, dekking = 0.4, snelheid = 0.02, zaad = 0 } = {}) {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: {
+      uTime: { value: 0 },
+      uDekking: { value: dekking },
+      uZicht: { value: 1 },
+      uKleur: { value: hex(kleur) },
+      uSnelheid: { value: snelheid },
+      uZaad: { value: zaad },
+    },
+    vertexShader: /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: /* glsl */ `
+      uniform float uTime, uDekking, uZicht, uSnelheid, uZaad; uniform vec3 uKleur;
+      varying vec2 vUv;
+      float h(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+      float n(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
+        return mix(mix(h(i), h(i + vec2(1, 0)), u.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), u.x), u.y); }
+      float fbm(vec2 p){ return n(p) * 0.55 + n(p * 2.1 + 3.7) * 0.3 + n(p * 4.3 + 9.1) * 0.15; }
+      void main(){
+        vec2 p = vec2(vUv.x * 4.0 + uTime * uSnelheid + uZaad, vUv.y * 1.3 + uZaad * 0.37);
+        float wolk = fbm(p);
+        // banen met een zachte onderkant en een rafelige bovenrand
+        float baan = smoothstep(0.0, 0.35, vUv.y) * (1.0 - smoothstep(0.35 + wolk * 0.45, 0.95, vUv.y));
+        float vorm = smoothstep(0.46, 0.76, wolk) * baan;
+        // naar de zijkanten uitlopen
+        vorm *= smoothstep(0.0, 0.12, vUv.x) * smoothstep(1.0, 0.88, vUv.x);
+        // twee drukgangen, zoals bij een houtsnede: een lichte waas en een dichtere kern
+        float a = vorm * 0.6 + smoothstep(0.55, 0.62, vorm) * 0.4;
+        gl_FragColor = vec4(uKleur, a * uDekking * uZicht);
+      }`,
+  });
+}
+
 function sunMaterial() {
   return new THREE.ShaderMaterial({
     depthWrite: false,
     uniforms: { uC: { value: hex(PAL.rood) }, ...revealUniform('echt') },
     vertexShader: /* glsl */ `varying vec3 vW; void main(){ vW = (modelMatrix * vec4(position,1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
-    fragmentShader: /* glsl */ `uniform vec3 uC; varying vec3 vW; ${revealChunk} void main(){ if (revealHidden(vW * 0.25)) discard; gl_FragColor = vec4(uC, 1.0); }`,
+    fragmentShader: /* glsl */ `uniform vec3 uC; varying vec3 vW; ${revealChunk} void main(){ REVEAL_STAGE(vW * 0.25) gl_FragColor = vec4(uC, 1.0); }`,
   });
 }
 
@@ -319,7 +362,7 @@ function snowMaterial() {
       ${fogChunk}
       ${revealChunk}
       void main(){
-        if (revealHidden(vW * 0.25)) discard;
+        REVEAL_STAGE(vW * 0.25)
         float ang = atan(vL.z, vL.x);
         float edge = uTopY * (0.62 + 0.08 * sin(ang * 9.0) + 0.05 * sin(ang * 23.0 + 1.3));
         vec3 col = mix(uShade, uBody, step(0.0, dot(normalize(vN), uLight)));
@@ -633,6 +676,20 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
   sun.position.set(-64, 15, -280);
   wereld.add(sun);
 
+  // mist: achter de boot aan de voet van de golf, voor de boot, en bij de horizon
+  const mist = [];
+  function mistLaag({ x, y, z, w, hoogte, ...opties }) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, hoogte), mistMaterial(opties));
+    m.position.set(x, y, z);
+    m.renderOrder = 5;
+    wereld.add(m);
+    mist.push(m);
+  }
+  mistLaag({ x: -40, y: 9, z: -170, w: 420, hoogte: 26, kleur: 0x9fb6d8, dekking: 0.32, snelheid: 0.008, zaad: 1 });
+  mistLaag({ x: 6, y: 1.6, z: 2, w: 120, hoogte: 6, kleur: 0xd7dfea, dekking: 0.34, snelheid: 0.02, zaad: 4 });
+  mistLaag({ x: 22, y: 0.35, z: 15, w: 70, hoogte: 3.0, kleur: 0xe6e4da, dekking: 0.5, snelheid: 0.03, zaad: 7 });
+  mistLaag({ x: 12, y: 0.6, z: 24, w: 90, hoogte: 3.4, kleur: 0xdfe3ea, dekking: 0.4, snelheid: 0.045, zaad: 11 });
+
   // boot met bemanning
   const outline = outlineMaterial();
   const mats = {
@@ -666,16 +723,6 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
   boat.scale.setScalar(1.3);
   wereld.add(boat);
 
-  // de effen blauwe kopie van golf en boot (verschijnt eerst)
-  const kopieMat = flatMaterial({ color: 0x14285a, side: THREE.FrontSide, reveal: 'kopie', offset: true }); // voorkant: de contourschil (naar binnen gekeerd) blijft zo onzichtbaar
-  const kopie = new THREE.Group();
-  wereld.add(kopie);
-  function maakKopie(obj) {
-    const c = obj.clone(true);
-    c.traverse((o) => { if (o.isMesh) o.material = kopieMat; });
-    kopie.add(c);
-  }
-
   // golf uit Blender
   const draco = new DRACOLoader();
   draco.setDecoderPath('/draco/');
@@ -701,8 +748,6 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
         });
       });
       wereld.add(golf);
-      maakKopie(golf);
-      maakKopie(boat);
       resolve();
     }, undefined, (err) => { console.warn('golf niet geladen', err); resolve(); });
   });
@@ -792,6 +837,12 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
     boat.rotation.x = reduced ? 0 : Math.sin(t * 1.1 + 1) * 0.02;
     animateCrew(t);
     sun.lookAt(camera.position);
+    for (const m of mist) {
+      m.material.uniforms.uTime.value = reduced ? 0 : t;
+      m.material.uniforms.uZicht.value = state.sterren;
+      m.quaternion.copy(camera.quaternion); // altijd naar de kijker gekeerd
+      m.quaternion.premultiply(wereld.quaternion.clone().invert());
+    }
 
     renderer.setRenderTarget(rt);
     renderer.render(scene, camera);
@@ -806,7 +857,7 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
     ready,
     render,
     resize,
-    verwijderKopie() { kopie.removeFromParent(); },
+    verwijderKopie() {}, // niet meer nodig: het blauwe stadium zit in de materialen
     dispose() { renderer.dispose(); rt.dispose(); },
   };
 }
