@@ -233,6 +233,24 @@ main { position: relative; z-index: 1; }
 
 .blauw__ph { margin: 0; padding: 6svh 24px 12svh; opacity: .6; text-align: center; }
 
+/* ---------- reis in de golf ---------- */
+.reis { position: relative; height: 440svh; }
+.reis__plak { position: sticky; top: 0; height: 100svh; display: grid; place-items: center; pointer-events: none; }
+.reis__midden { text-align: center; color: var(--blauw); transform: translateY(-6svh); }
+.reis__label { margin: 0 0 14px; color: var(--vel); opacity: .9; }
+.reis__woord {
+  display: inline-block; margin: 0;
+  padding: .55em 1.1em .6em;
+  background: var(--papier); color: var(--blauw);
+  border: 1px solid var(--blauw); border-radius: 999px;
+  font-weight: 500; font-size: clamp(18px, 1.9vw, 28px); line-height: 1; letter-spacing: -.01em;
+  box-shadow: 0 0 0 5px rgba(243, 234, 214, .35);
+}
+
+/* ---------- volgend moment ---------- */
+.volgende { position: relative; z-index: 3; min-height: 100svh; display: grid; place-items: center; background: var(--papier); color: var(--blauw); }
+.volgende p { opacity: .6; padding: 0 24px; text-align: center; }
+
 @media (max-width: 640px) {
   .opening__titel { top: 13svh; }
   .opening__h1 { font-size: 20px; letter-spacing: .32em; margin-right: -.32em; line-height: 1.7; }

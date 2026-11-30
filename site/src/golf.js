@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
+import ringPatroon from './img/ring-patroon.jpg';
 
 const hex = (h) => {
   const c = new THREE.Color().setHex(h, THREE.LinearSRGBColorSpace); // ongewijzigd
@@ -701,24 +702,28 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
     oar: toonMaterial({ lit: 0xa8683b, shade: PAL.houtDonker }),
     outline,
   };
-  const boat = new THREE.Group();
-  boat.add(makeBoat(mats));
-  const crew = [];
   const oarGeo = new THREE.CylinderGeometry(0.035, 0.035, 1, 6);
   oarGeo.translate(0, 0.5, 0);
   oarGeo.rotateX(Math.PI / 2);
   const bladeGeo = new THREE.BoxGeometry(0.06, 0.26, 0.7);
-  for (let k = 0; k < 5; k++) { // precies vijf
-    const a = makeAstronaut(mats);
-    a.root.position.set(-2.75 + k * 1.3, 0.38, 0);
-    a.root.scale.setScalar(1.05);
-    boat.add(a.root);
-    const oar = new THREE.Group();
-    inked(oar, oarGeo, mats.oar, outline);
-    const blade = inked(oar, bladeGeo, mats.oar, null, { pos: [0, 0, 1] });
-    boat.add(oar);
-    crew.push({ ...a, oar, blade, pivot: new THREE.Vector3(-2.75 + k * 1.3 - 0.25, 0.8, 0.95) });
+  function bouwBoot() {
+    const boot = new THREE.Group();
+    boot.add(makeBoat(mats));
+    const bemanning = [];
+    for (let k = 0; k < 5; k++) { // precies vijf
+      const a = makeAstronaut(mats);
+      a.root.position.set(-2.75 + k * 1.3, 0.38, 0);
+      a.root.scale.setScalar(1.05);
+      boot.add(a.root);
+      const oar = new THREE.Group();
+      inked(oar, oarGeo, mats.oar, outline);
+      const blade = inked(oar, bladeGeo, mats.oar, null, { pos: [0, 0, 1] });
+      boot.add(oar);
+      bemanning.push({ ...a, oar, blade, pivot: new THREE.Vector3(-2.75 + k * 1.3 - 0.25, 0.8, 0.95) });
+    }
+    return { boot, bemanning };
   }
+  const { boot: boat, bemanning: crew } = bouwBoot();
   boat.rotation.y = 0.12;
   boat.scale.setScalar(1.3);
   wereld.add(boat);
@@ -752,10 +757,137 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
     }, undefined, (err) => { console.warn('golf niet geladen', err); resolve(); });
   });
 
+  /* ---------------- tunnel: in de golf ---------------- */
+  // Een buis met het golfpatroon, spiraalsgewijs, schuimringen en licht aan
+  // het eind. De bemanning roeit voor je uit; sterren tuimelen voorbij.
+  const tunnel = { scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(60, 1, 0.3, 700), vaart: 0, uit: 0, snelheid: 1 };
+  const R = 9, LENGTE = 520;
+  const patroon = new THREE.TextureLoader().load(ringPatroon, (t) => { t.needsUpdate = true; });
+  patroon.wrapS = patroon.wrapT = THREE.RepeatWrapping;
+  patroon.colorSpace = THREE.NoColorSpace;
+  patroon.anisotropy = 4;
+  const buisMat = new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    uniforms: {
+      uMap: { value: patroon },
+      uVaart: { value: 0 },
+      uTijd: { value: 0 },
+      uLicht: { value: hex(0xf3ead6) },
+      uSchuim: { value: hex(PAL.creme) },
+      uInkt: { value: hex(PAL.inkt) },
+      uDiep: { value: hex(0x14285a) },
+      uUit: { value: 0 },
+    },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv; varying vec3 vW;
+      void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: /* glsl */ `
+      uniform sampler2D uMap; uniform float uVaart, uTijd, uUit;
+      uniform vec3 uLicht, uSchuim, uInkt, uDiep;
+      varying vec2 vUv; varying vec3 vW;
+      const float TAU = 6.2831853;
+      void main(){
+        float d = -vW.z;                 // afstand de buis in
+        float s = d + uVaart;            // positie langs de buis, schuift met de vaart
+        float hoek = vUv.x;
+        // spiraal: het patroon draait mee met de diepte
+        vec2 t = vec2(hoek * 5.0 + s * 0.012, s * 0.055);
+        vec3 col = texture2D(uMap, t).rgb;
+        col = mix(uDiep, col, 0.85);
+        // schuimringen met een gekrulde rand
+        float rand = 0.10 * sin(hoek * TAU * 9.0 + s * 0.25) + 0.05 * sin(hoek * TAU * 23.0 - s * 0.4);
+        float f = fract(s / 22.0 + rand + hoek * 0.35);
+        float schuim = smoothstep(0.0, 0.01, f) * (1.0 - smoothstep(0.14, 0.15, f));
+        float lijn = (1.0 - smoothstep(0.0, 0.012, abs(f - 0.15))) + (1.0 - smoothstep(0.0, 0.012, f));
+        col = mix(col, uSchuim, schuim * 0.92);
+        col = mix(col, uInkt, clamp(lijn, 0.0, 1.0) * 0.85 * (1.0 - smoothstep(60.0, 160.0, d)));
+        // licht aan het eind van de buis
+        float licht = smoothstep(mix(40.0, 0.0, uUit), mix(260.0, 30.0, uUit), d);
+        col = mix(col, uLicht, licht);
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+  });
+  const buisGeo = new THREE.CylinderGeometry(R, R, LENGTE, 96, 1, true);
+  buisGeo.rotateX(Math.PI / 2);
+  buisGeo.translate(0, 0, -LENGTE / 2 + 6);
+  tunnel.scene.add(new THREE.Mesh(buisGeo, buisMat));
+
+  // de bemanning in de golf
+  const { boot: tBoot, bemanning: tCrew } = bouwBoot();
+  tBoot.rotation.y = Math.PI / 2 - 0.62; // schuin de buis in, zodat alle vijf te zien zijn
+  tBoot.scale.setScalar(1.25);
+  tunnel.scene.add(tBoot);
+
+  // vierpuntige sterren, de vorm van het merkteken
+  const sterVorm = new THREE.Shape();
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 + Math.PI / 2;
+    const r = i % 2 === 0 ? 1 : 0.22;
+    const x = Math.cos(a) * r, y = Math.sin(a) * r;
+    if (i === 0) sterVorm.moveTo(x, y); else sterVorm.lineTo(x, y);
+  }
+  sterVorm.closePath();
+  const sterGeo = new THREE.ExtrudeGeometry(sterVorm, { depth: 0.22, bevelEnabled: true, bevelSize: 0.04, bevelThickness: 0.05, bevelSegments: 1 });
+  sterGeo.center();
+  sterGeo.computeVertexNormals();
+  const sterMat = toonMaterial({ lit: PAL.goud, shade: 0xa9873d, fog: false });
+  const sterRand = outlineMaterial(0.003);
+  const tSterren = [];
+  let zaad = 9;
+  const toeval = () => ((zaad = (zaad * 16807) % 2147483647) / 2147483647);
+  function plaatsSter(st, ver) {
+    const hoek = toeval() * Math.PI * 2, r = 2 + toeval() * (R - 4);
+    st.position.set(Math.cos(hoek) * r, Math.sin(hoek) * r * 0.8 + 1, ver ? -40 - toeval() * 140 : -5 - toeval() * 170);
+    st.userData.spin = new THREE.Vector3(toeval() - 0.5, toeval() - 0.5, toeval() - 0.5).multiplyScalar(2.4);
+    st.scale.setScalar(0.35 + toeval() * 0.6);
+  }
+  for (let i = 0; i < (small ? 22 : 34); i++) {
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(sterGeo, sterMat));
+    g.add(new THREE.Mesh(sterGeo, sterRand));
+    plaatsSter(g, false);
+    tunnel.scene.add(g);
+    tSterren.push(g);
+  }
+
+  function renderTunnel(dt) {
+    const t = state.time;
+    const cam = tunnel.camera;
+    const staand = state.aspect < 0.9;
+    cam.fov = staand ? 74 : 58;
+    cam.aspect = state.aspect;
+    cam.position.set(0, -R * 0.12, 4);
+    cam.lookAt(0, -R * 0.5, -40);
+    cam.updateProjectionMatrix();
+    // de vaart loopt op tijd, en sneller als er harder gescrold wordt
+    const v = reduced ? 0 : (9 + 60 * tunnel.uit) * tunnel.snelheid;
+    tunnel.vaart += v * dt;
+    buisMat.uniforms.uVaart.value = tunnel.vaart;
+    buisMat.uniforms.uTijd.value = t;
+    buisMat.uniforms.uUit.value = tunnel.uit;
+    // boot voor je uit, deint licht
+    tBoot.position.set(Math.sin(t * 0.4) * 0.6, -R + 1.6 + Math.sin(t * 1.1) * 0.15, -17 - tunnel.uit * 30);
+    tBoot.rotation.z = Math.sin(t * 0.9) * 0.04;
+    animateCrew(t, tBoot, tCrew, 2.6);
+    for (const st of tSterren) {
+      st.position.z += v * dt * 1.15;
+      st.rotation.x += st.userData.spin.x * dt;
+      st.rotation.y += st.userData.spin.y * dt;
+      st.rotation.z += st.userData.spin.z * dt;
+      if (st.position.z > cam.position.z - 7) plaatsSter(st, true);
+    }
+    postMat.uniforms.uNear.value = cam.near;
+    postMat.uniforms.uFar.value = cam.far;
+    renderer.setRenderTarget(rt);
+    renderer.render(tunnel.scene, cam);
+    renderer.setRenderTarget(null);
+    renderer.render(postScene, postCam);
+  }
+
   /* ---------------- camera ---------------- */
   // De camera staat stil. Alleen de wereld beweegt (onthulling, scrollen, muis).
   const state = {
-    time: 0, aspect: 1, scroll: 0,
+    time: 0, aspect: 1, scroll: 0, scene: 'opening',
     draai: reduced ? 0 : Math.PI * 0.5, // indraaien bij de onthulling
     schaal: reduced ? 1 : 0.7,
     sterren: reduced ? 1 : 0,
@@ -789,14 +921,14 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
   }
 
   const pivotW = new THREE.Vector3(), handW = new THREE.Vector3(), dirW = new THREE.Vector3(), zAs = new THREE.Vector3(0, 0, 1);
-  function animateCrew(t) {
-    const ph = reduced ? 0.4 : t * 2.1; // de bemanning roeit in maat
-    crew.forEach((c) => {
+  function animateCrew(t, boot = boat, bemanning = crew, tempo = 2.1) {
+    const ph = reduced ? 0.4 : t * tempo; // de bemanning roeit in maat
+    bemanning.forEach((c) => {
       c.upper.rotation.z = Math.sin(ph) * 0.32 - 0.05;
       c.upper.updateMatrixWorld(true);
       handW.copy(c.handLocal);
       c.upper.localToWorld(handW);
-      boat.worldToLocal(handW);
+      boot.worldToLocal(handW);
       pivotW.copy(c.pivot);
       pivotW.y += Math.max(0, Math.cos(ph)) * 0.1;
       pivotW.x += Math.sin(ph) * 0.18;
@@ -813,6 +945,9 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
   const spil = new THREE.Vector3(10, 0, 0);
   function render(dt) {
     state.time += dt;
+    if (state.scene === 'tunnel') { renderTunnel(dt); return; }
+    postMat.uniforms.uNear.value = camera.near;
+    postMat.uniforms.uFar.value = camera.far;
     const t = state.time;
     seaMat.uniforms.uTime.value = t;
     starMat.uniforms.uTime.value = t;
@@ -857,6 +992,7 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
     ready,
     render,
     resize,
+    tunnel,
     verwijderKopie() {}, // niet meer nodig: het blauwe stadium zit in de materialen
     dispose() { renderer.dispose(); rt.dispose(); },
   };

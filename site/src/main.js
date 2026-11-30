@@ -115,11 +115,15 @@ function setupScroll() {
       onUpdate: (self) => { if (golf) golf.state.scroll = self.progress; tl.progress(self.progress); },
     });
   }
-  // het canvas hoeft niet te renderen als de kaart het helemaal bedekt
-  ScrollTrigger.create({
-    trigger: '#kaart', start: 'top top', end: 'max',
-    onToggle: (self) => { renderen = !self.isActive; },
-  });
+  // welke scène het canvas toont: de opening, de tunnel, of niets (als een sectie het bedekt)
+  const zicht = { opening: true, reis: false };
+  const kies = () => {
+    renderen = zicht.opening || zicht.reis;
+    if (golf) golf.state.scene = zicht.reis ? 'tunnel' : 'opening';
+  };
+  ScrollTrigger.create({ trigger: '#opening', start: 'top bottom', end: 'bottom top', onToggle: (self) => { zicht.opening = self.isActive; kies(); } });
+  ScrollTrigger.create({ trigger: '#reis', start: 'top bottom', end: 'bottom top', onToggle: (self) => { zicht.reis = self.isActive; kies(); } });
+  setupReis();
 
   setupCijfers();
   setupMomenten();
@@ -194,7 +198,7 @@ function setupCijfers() {
     return;
   }
   // bij binnenkomst: cirkels groeien vanuit het niets, het patroon zakt in, de cijfers rollen
-  gsap.set(['.cijfers__label', '.cijfers__kop span', '.cijfers__item', '.cijfers__regel'], { opacity: 0, y: 14 });
+  gsap.set(['.cijfers__label', '.cijfers__kop span', '.cijfers__item'], { opacity: 0, y: 14 });
   gsap.timeline({ scrollTrigger: { trigger: '.ring', start: 'top 75%' } })
     .from(['.ring__lijn--buiten', '.ring__patroon', '.ring__lijn--binnen'], { scale: 0, duration: 2, ease: 'expo.out', stagger: 0.2 }, 0)
     .from('.ring__patroon', { backgroundSize: '140%', duration: 2, ease: 'expo.out' }, 0)
@@ -204,13 +208,43 @@ function setupCijfers() {
   gsap.timeline({ scrollTrigger: { trigger: '.cijfers__tekst', start: 'top 75%' } })
     .to(['.cijfers__label', '.cijfers__kop span'], { opacity: 1, y: 0, duration: 1.6, ease: 'power3.out', stagger: 0.15 }, 0)
     .to('.cijfers__item', { opacity: 1, y: 0, duration: 1.6, ease: 'power3.out', stagger: 0.2 }, 0.5)
-    .add(() => tellers.filter((x) => x.el.classList.contains('cijfers__getal')).forEach((t, i) => rol(t.kolommen, i * 0.2)), 0.6)
-    .to('.cijfers__regel', { opacity: 0.7, y: 0, duration: 2, ease: 'sine.out' }, 1.2);
+    .add(() => tellers.filter((x) => x.el.classList.contains('cijfers__getal')).forEach((t, i) => rol(t.kolommen, i * 0.2)), 0.6);
   // de ring draait langzaam mee met scrollen
   gsap.fromTo('.ring__patroon', { rotation: -25 }, {
     rotation: 35, ease: 'none',
     scrollTrigger: { trigger: '.ring', start: 'top bottom', end: 'bottom top', scrub: true },
   });
+}
+
+/* ---------- reis in de golf ---------- */
+function setupReis() {
+  const woord = $('#reisWoord');
+  const woorden = ['AI.', 'Tempo.', 'Verandering.', 'De golf komt toch.'];
+  let nu = 0;
+  const wissel = (i) => {
+    if (i === nu) return;
+    nu = i;
+    woord.textContent = woorden[i];
+    if (reduced) return;
+    const split = SplitText.create(woord, { type: 'chars' });
+    gsap.from(split.chars, { opacity: 0, duration: 0.9, ease: 'power1.out', stagger: 0.03, onComplete: () => split.revert() });
+  };
+  ScrollTrigger.create({
+    trigger: '#reis', start: 'top top', end: 'bottom bottom', scrub: true,
+    onUpdate: (self) => {
+      const p = self.progress;
+      wissel(p < 0.22 ? 0 : p < 0.44 ? 1 : p < 0.66 ? 2 : 3);
+      if (!golf) return;
+      // aan het eind vaar je het licht in
+      golf.tunnel.uit = Math.min(1, Math.max(0, (p - 0.78) / 0.22));
+      // harder scrollen = sneller varen
+      golf.tunnel.snelheid = 1 + Math.min(3, Math.abs(self.getVelocity()) / 1200);
+    },
+  });
+  // de vaart zakt rustig terug naar normaal
+  gsap.ticker.add(() => { if (golf) golf.tunnel.snelheid += (1 - golf.tunnel.snelheid) * 0.04; });
+  // het woord vervaagt op het laatst in het licht
+  gsap.to('.reis__midden', { opacity: 0, ease: 'none', scrollTrigger: { trigger: '#reis', start: '82% bottom', end: 'bottom bottom', scrub: true } });
 }
 
 /* ---------- momenten: welke stip is aan ---------- */
