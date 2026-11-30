@@ -250,10 +250,19 @@ main { position: relative; z-index: 1; }
 /* ---------- moment (3D op de achtergrond, tekst eroverheen) ---------- */
 .moment { position: relative; height: 190svh; }
 .moment__tekst {
-  position: absolute; left: max(48px, 7vw); top: 34svh;
-  max-width: 34em; color: var(--blauw);
+  position: absolute; left: max(48px, 7vw); top: 30svh;
+  max-width: 30em; color: var(--blauw);
   display: flex; flex-direction: column; align-items: flex-start;
+  /* titelkader zoals op een houtsnede van Hokusai: papier met een dubbele lijn */
+  padding: 34px 38px 36px;
+  background: var(--papier);
+  border: 1px solid currentColor;
+  outline: 1px solid currentColor; outline-offset: 5px;
+  margin: 6px;
 }
+.moment__tekst::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .22; mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35  0 0 0 0 .3  0 0 0 0 .2  0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+.moment--nacht .moment__tekst { background: var(--blauw); }
 .moment .kaart__kicker { margin: 22px 0 20px; }
 .moment__kop { margin: 0; font-weight: 400; font-size: clamp(40px, 4.6vw, 68px); line-height: 1.02; letter-spacing: -.025em; }
 .moment__kop span { display: block; }
@@ -339,7 +348,7 @@ main { position: relative; z-index: 1; }
   .mbr { display: inline; }
   .kaart { padding: 96px 22px 200px; }
   .kaart__citaat { font-size: 29px; }
-  .moment__tekst { left: 22px; right: 22px; top: 8svh; align-items: center; text-align: center; margin: 0 auto; }
+  .moment__tekst { left: 16px; right: 16px; top: 7svh; align-items: center; text-align: center; padding: 24px 20px 26px; }
   .moment__kop { font-size: 38px; }
   .werk { padding: 10svh 22px 14svh; }
   .werk__raster { grid-template-columns: 1fr; }

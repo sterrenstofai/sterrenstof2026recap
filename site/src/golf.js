@@ -351,14 +351,15 @@ function sunMaterial() {
   });
 }
 
-function snowMaterial() {
+function snowMaterial({ reveal = 'echt', revealKopie = 'kopie', kopieKleur = 0x14285a, body = PAL.berg, shade = PAL.bergSchaduw, snow = PAL.creme, fog = true } = {}) {
   return new THREE.ShaderMaterial({
     uniforms: {
-      uBody: { value: hex(PAL.berg) },
-      uShade: { value: hex(PAL.bergSchaduw) },
-      uSnow: { value: hex(PAL.creme) },
+      uBody: { value: hex(body) },
+      uShade: { value: hex(shade) },
+      uSnow: { value: hex(snow) },
       uTopY: { value: 1 },
-      ...revealUniform('echt'),
+      uUseFog: { value: fog ? 1 : 0 },
+      ...revealUniform(reveal, revealKopie, kopieKleur),
       uLight: { value: new THREE.Vector3(0.6, 0.6, 0.5).normalize() },
       ...fogUniforms(),
     },
@@ -366,7 +367,7 @@ function snowMaterial() {
       varying vec3 vL; varying vec3 vW; varying vec3 vN;
       void main(){ vL = position; vec4 w = modelMatrix*vec4(position,1.0); vW=w.xyz; vN = normalize(mat3(modelMatrix)*normal); gl_Position = projectionMatrix*viewMatrix*w; }`,
     fragmentShader: /* glsl */ `
-      uniform vec3 uBody, uShade, uSnow, uLight; uniform float uTopY;
+      uniform vec3 uBody, uShade, uSnow, uLight; uniform float uTopY, uUseFog;
       varying vec3 vL; varying vec3 vW; varying vec3 vN;
       ${fogChunk}
       ${revealChunk}
@@ -379,7 +380,7 @@ function snowMaterial() {
         // sneeuwgeulen
         float gull = step(0.86, fract(ang * 4.0)) * step(edge - uTopY * 0.18, vL.y);
         col = mix(col, uSnow, max(snow, gull * 0.9));
-        col = applyFog(col, distance(vW, cameraPosition) * 0.55);
+        if (uUseFog > 0.5) col = applyFog(col, distance(vW, cameraPosition) * 0.55);
         gl_FragColor = vec4(col, 1.0);
       }`,
   });
@@ -897,6 +898,114 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
     renderer.render(postScene, postCam);
   }
 
+  /* ---------------- landschap: elk moment is een gezicht op de berg ---------------- */
+  // Zoals Hokusai's gezichten op de Fuji: de berg klein in de verte, heuvels,
+  // water, dennen, wolkenbanden en vogels. Gedeeld door de 3D-momenten.
+  function maakLandschap(scene, { nacht = false, reveal, revealKopie, kopieKleur = 0x14285a, berg = [0, -300, 1.4], zon = [40, 40, -340], dennen = [], water = true, vogels = true }) {
+    const r = { reveal, revealKopie, kopieKleur, fog: false };
+    const groep = new THREE.Group();
+    scene.add(groep);
+    // veld
+    const veld = new THREE.Mesh(new THREE.CircleGeometry(420, 64), toonMaterial({ lit: nacht ? 0xe9e6dc : 0xe6d8b8, shade: nacht ? 0xc3cede : 0xd7c7a4, ...r }));
+    veld.rotation.x = -Math.PI / 2; veld.position.set(0, -0.08, -60);
+    groep.add(veld);
+    // water met golflijnen
+    if (water) {
+      const w = new THREE.Mesh(new THREE.PlaneGeometry(900, 90), toonMaterial({ lit: nacht ? 0x16305f : 0x2f5a99, shade: nacht ? 0x101f45 : 0x244d8a, stripe: 0.55, stripeColor: nacht ? 0x2f5a99 : 0x7da2d4, ...r }));
+      w.rotation.x = -Math.PI / 2; w.position.set(0, 0.02, -175);
+      groep.add(w);
+    }
+    // heuvels in lagen, verder weg lichter
+    const heuvels = [[-120, -150, 46, 9, 18], [-40, -140, 38, 7, 14], [70, -145, 52, 10, 16], [150, -160, 40, 8, 14], [-200, -165, 44, 8, 16]];
+    heuvels.forEach(([x, z, sx, sy, sz], i) => {
+      const geo = new THREE.SphereGeometry(1, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2);
+      const mat = nacht
+        ? snowMaterial({ reveal, revealKopie, kopieKleur, body: 0x1d3c78, shade: 0x14285a, snow: 0xeae6da, fog: false })
+        : toonMaterial({ lit: i % 2 ? 0x7d9fcc : 0x5f86bd, shade: i % 2 ? 0x5f86bd : 0x4a70aa, ...r });
+      if (nacht) mat.uniforms.uTopY.value = 1.35;
+      const m = new THREE.Mesh(geo, mat);
+      m.scale.set(sx, sy, sz); m.position.set(x, -0.1, z);
+      groep.add(m);
+    });
+    // de berg
+    const bGeo = new THREE.ConeGeometry(30, 16, 64, 1, true);
+    bGeo.translate(0, 8, 0);
+    const bMat = snowMaterial({ reveal, revealKopie, kopieKleur, body: nacht ? 0x2f5a99 : PAL.berg, shade: nacht ? 0x1f3f7a : PAL.bergSchaduw, fog: false });
+    bMat.uniforms.uTopY.value = 16;
+    const bergM = new THREE.Mesh(bGeo, bMat);
+    bergM.position.set(berg[0], -1, berg[1]); bergM.scale.set(berg[2], berg[2], berg[2] * 0.6);
+    groep.add(bergM);
+    // zon of maan
+    const schijf = new THREE.Mesh(new THREE.CircleGeometry(9, 64), new THREE.ShaderMaterial({
+      uniforms: { uC: { value: hex(nacht ? 0xf1e6cb : PAL.rood) }, ...revealUniform(reveal, revealKopie, kopieKleur) },
+      vertexShader: /* glsl */ `varying vec3 vW; void main(){ vW = (modelMatrix * vec4(position,1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+      fragmentShader: /* glsl */ `uniform vec3 uC; varying vec3 vW; ${revealChunk} void main(){ REVEAL_STAGE(vW * 0.25) gl_FragColor = vec4(uC, 1.0); }`,
+    }));
+    schijf.position.set(...zon);
+    groep.add(schijf);
+    // Japanse dennen: gebogen stam met platte kussens naald
+    const stamMat = toonMaterial({ lit: 0x6b3d22, shade: 0x45261a, ...r });
+    const naaldMat = toonMaterial({ lit: nacht ? 0x2a4f7d : 0x2a5b6e, shade: nacht ? 0x162c52 : 0x1a3d4f, ...r });
+    const sneeuwKap = nacht ? toonMaterial({ lit: 0xf1ecdf, shade: 0xc3cede, ...r }) : null;
+    let zd = 17;
+    const tv = () => ((zd = (zd * 16807) % 2147483647) / 2147483647);
+    dennen.forEach(([x, z, h, buig]) => {
+      const pts = [];
+      for (let i = 0; i <= 6; i++) { const t = i / 6; pts.push(new THREE.Vector3(x + Math.sin(t * 2.4) * buig * h * 0.25, t * h, z + Math.sin(t * 1.7) * h * 0.05)); }
+      const curve = new THREE.CatmullRomCurve3(pts);
+      groep.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 24, h * 0.035, 6), stamMat));
+      for (let k = 0; k < 4; k++) {
+        const t = 0.55 + k * 0.15;
+        const c = curve.getPoint(Math.min(1, t));
+        const pw = h * (0.34 - k * 0.05) * (0.85 + tv() * 0.3);
+        const kus = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 10), naaldMat);
+        kus.scale.set(pw, h * 0.07, pw * 0.7);
+        kus.position.set(c.x + (tv() - 0.5) * h * 0.2 + (k % 2 ? -1 : 1) * pw * 0.35, c.y, c.z);
+        groep.add(kus);
+        if (sneeuwKap) {
+          const kap = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2.4), sneeuwKap);
+          kap.scale.set(pw * 0.92, h * 0.06, pw * 0.62); kap.position.set(kus.position.x, c.y + h * 0.02, c.z);
+          groep.add(kap);
+        }
+      }
+    });
+    // wolkenbanden in houtsnedestijl
+    const banden = [];
+    const bandKleur = nacht ? 0x8fa8cf : 0xd9bf94;
+    [[-60, 30, -220, 260, 14, 0.75], [80, 52, -260, 220, 12, 0.6], [-20, 12, -120, 300, 8, 0.55]].forEach(([x, y, z, w, h, d], i) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mistMaterial({ kleur: bandKleur, dekking: d, snelheid: 0.01 + i * 0.006, zaad: 3 + i * 5 }));
+      m.position.set(x, y, z); m.renderOrder = 5;
+      groep.add(m); banden.push(m);
+    });
+    // vogels: kleine V's in inkt
+    const vogelGroep = new THREE.Group();
+    if (vogels) {
+      const pts = [];
+      for (let i = 0; i < 9; i++) {
+        const bx = -10 + i * 4 + tv() * 3, by = 46 + tv() * 10, s2 = 0.9 + tv() * 0.8;
+        pts.push(new THREE.Vector3(bx - s2, by + s2 * 0.5, 0), new THREE.Vector3(bx, by, 0), new THREE.Vector3(bx, by, 0), new THREE.Vector3(bx + s2, by + s2 * 0.5, 0));
+      }
+      const vl = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: new THREE.Color().setHex(nacht ? 0xf1e6cb : PAL.inkt, THREE.LinearSRGBColorSpace), transparent: true, opacity: 0 }));
+      vogelGroep.add(vl); vogelGroep.position.set(20, 0, -200);
+      groep.add(vogelGroep);
+    }
+    return {
+      update(t, cam, zicht) {
+        for (const m of banden) {
+          m.material.uniforms.uTime.value = reduced ? 0 : t;
+          m.material.uniforms.uZicht.value = zicht;
+          m.quaternion.copy(cam.quaternion);
+        }
+        schijf.lookAt(cam.position);
+        if (vogels) {
+          vogelGroep.children[0].material.opacity = 0.75 * zicht;
+          vogelGroep.position.x = 20 + (reduced ? 0 : (t * 1.6) % 120) - 60;
+          vogelGroep.position.y = reduced ? 0 : Math.sin(t * 0.8) * 1.2;
+        }
+      },
+    };
+  }
+
   /* ---------------- 04 · lichtzuilen (SLO) ---------------- */
   // Drie lichtzuilen op crème papier, in de geest van prent 06. De contour
   // komt uit de nabewerking (dieptesprongen). Eigen
@@ -905,6 +1014,8 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
   const zMuis = new THREE.Group(), zGroep = new THREE.Group();
   zMuis.add(zGroep);
   zuilen.scene.add(zMuis);
+  const zLand = maakLandschap(zuilen.scene, { reveal: 'zuilEcht', revealKopie: 'zuilKopie', berg: [-12, -300, 1.5], zon: [-38, 40, -340],
+    dennen: [[36, 52, 40, -1], [58, -40, 22, -0.6], [30, -80, 14, 0.6]] });
   // scherminhoud: crème licht met blauwe ringen en goudstof (getekend op canvas)
   const schermCanvas = document.createElement('canvas');
   schermCanvas.width = 512; schermCanvas.height = 1024;
@@ -1025,6 +1136,7 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
     zGroep.scale.setScalar(zuilen.schaal);
     zMuis.rotation.y += (state.mx * 0.06 - zMuis.rotation.y) * Math.min(1, dt * 1.2);
     zMuis.rotation.x += (state.my * 0.025 - zMuis.rotation.x) * Math.min(1, dt * 1.2);
+    zLand.update(t, cam, zuilen.aan);
     schermMat.uniforms.uAan.value = zuilen.aan;
     lichtMat.uniforms.uAan.value = zuilen.aan;
     schermMat.uniforms.uLoop.value = reduced ? 0 : t * 0.02;
@@ -1045,6 +1157,8 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
   abri.scene.background = new THREE.Color().setHex(0x1f3f7a, THREE.LinearSRGBColorSpace);
   const aMuis = new THREE.Group(), aGroep = new THREE.Group();
   aMuis.add(aGroep); abri.scene.add(aMuis);
+  const aLand = maakLandschap(abri.scene, { nacht: true, reveal: 'abriEcht', revealKopie: 'abriKopie', kopieKleur: PAL.creme, berg: [-30, -280, 1.5], zon: [28, 44, -330],
+    dennen: [[30, 34, 26, -1], [40, -20, 18, 0.8], [-40, -60, 14, -0.6]], vogels: false });
   const ar = { reveal: 'abriEcht', revealKopie: 'abriKopie', kopieKleur: PAL.creme, fog: false };
   const staal = toonMaterial({ lit: 0x2a3a5c, shade: 0x141d33, ...ar });
   const sneeuw = toonMaterial({ lit: 0xf3ecdc, shade: 0xc3cede, ...ar });
@@ -1110,6 +1224,7 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
     aGroep.scale.setScalar(abri.schaal);
     aMuis.rotation.y += (state.mx * 0.05 - aMuis.rotation.y) * Math.min(1, dt * 1.2);
     aMuis.rotation.x += (state.my * 0.02 - aMuis.rotation.x) * Math.min(1, dt * 1.2);
+    aLand.update(t, cam, abri.aan);
     abriLicht.uniforms.uAan.value = abri.aan;
     vlokMat.uniforms.uZicht.value = Math.min(1, abri.aan + 0.3);
     if (!reduced) {
@@ -1136,6 +1251,8 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
   const skelet = { scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(30, 1, 1, 600), draai: Math.PI * 0.5, schaal: 0.7, scroll: 0, bouw: 0 };
   const kMuis = new THREE.Group(), kGroep = new THREE.Group();
   kMuis.add(kGroep); skelet.scene.add(kMuis);
+  const kLand = maakLandschap(skelet.scene, { reveal: 'skeletEcht', revealKopie: 'skeletKopie', berg: [-6, -300, 1.5], zon: [30, 46, -340],
+    dennen: [[30, 40, 34, -1], [44, -30, 20, 0.7], [-46, -70, 14, -0.6]] });
   const kr = { reveal: 'skeletEcht', revealKopie: 'skeletKopie', fog: false };
   const hout = toonMaterial({ lit: 0xc99a5e, shade: 0x8a5f33, stripe: 3, stripeColor: 0x6f4726, ...kr });
   const plaat = toonMaterial({ lit: 0x1f3f7a, shade: 0x14285a, ...kr });
@@ -1216,6 +1333,7 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
     gloed.quaternion.copy(cam.quaternion);
     gloed.quaternion.premultiply(kGroep.quaternion.clone().multiply(kMuis.quaternion).invert());
     gloed.material.uniforms.uAan.value = skelet.bouw;
+    kLand.update(t, cam, skelet.bouw);
     lijnMat.opacity = Math.max(0, skelet.bouw - 0.6) / 0.4 * 0.8;
     postMat.uniforms.uNear.value = cam.near;
     postMat.uniforms.uFar.value = cam.far;
