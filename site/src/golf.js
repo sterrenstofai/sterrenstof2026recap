@@ -706,7 +706,7 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
   oarGeo.translate(0, 0.5, 0);
   oarGeo.rotateX(Math.PI / 2);
   const bladeGeo = new THREE.BoxGeometry(0.06, 0.26, 0.7);
-  function bouwBoot() {
+  function bouwBoot(afwisselend = false) {
     const boot = new THREE.Group();
     boot.add(makeBoat(mats));
     const bemanning = [];
@@ -719,7 +719,9 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
       inked(oar, oarGeo, mats.oar, outline);
       const blade = inked(oar, bladeGeo, mats.oar, null, { pos: [0, 0, 1] });
       boot.add(oar);
-      bemanning.push({ ...a, oar, blade, pivot: new THREE.Vector3(-2.75 + k * 1.3 - 0.25, 0.8, 0.95) });
+      // om en om links en rechts als dat gevraagd is (van achteren gezien oogt het dan recht)
+      const kant = afwisselend && k % 2 === 1 ? -1 : 1;
+      bemanning.push({ ...a, oar, blade, pivot: new THREE.Vector3(-2.75 + k * 1.3 - 0.25, 0.8, 0.95 * kant) });
     }
     return { boot, bemanning };
   }
@@ -766,6 +768,8 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
   patroon.wrapS = patroon.wrapT = THREE.RepeatWrapping;
   patroon.colorSpace = THREE.NoColorSpace;
   patroon.anisotropy = 4;
+  patroon.minFilter = THREE.LinearFilter; // geen mipmaps: anders een lijn op de naad van de buis
+  patroon.generateMipmaps = false;
   const buisMat = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     uniforms: {
@@ -796,7 +800,7 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
         col = mix(uDiep, col, 0.85);
         // schuimringen met een gekrulde rand
         float rand = 0.10 * sin(hoek * TAU * 9.0 + s * 0.25) + 0.05 * sin(hoek * TAU * 23.0 - s * 0.4);
-        float f = fract(s / 22.0 + rand + hoek * 0.35);
+        float f = fract(s / 22.0 + rand + hoek); // hele omwenteling: geen naad
         float schuim = smoothstep(0.0, 0.01, f) * (1.0 - smoothstep(0.14, 0.15, f));
         float lijn = (1.0 - smoothstep(0.0, 0.012, abs(f - 0.15))) + (1.0 - smoothstep(0.0, 0.012, f));
         col = mix(col, uSchuim, schuim * 0.92);
@@ -813,8 +817,8 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
   tunnel.scene.add(new THREE.Mesh(buisGeo, buisMat));
 
   // de bemanning in de golf
-  const { boot: tBoot, bemanning: tCrew } = bouwBoot();
-  tBoot.rotation.y = Math.PI / 2 - 0.62; // schuin de buis in, zodat alle vijf te zien zijn
+  const { boot: tBoot, bemanning: tCrew } = bouwBoot(true);
+  tBoot.rotation.y = Math.PI / 2; // recht de buis in: je zit achter de bemanning
   tBoot.scale.setScalar(1.25);
   tunnel.scene.add(tBoot);
 
@@ -856,8 +860,9 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
     const staand = state.aspect < 0.9;
     cam.fov = staand ? 74 : 58;
     cam.aspect = state.aspect;
-    cam.position.set(0, -R * 0.12, 4);
-    cam.lookAt(0, -R * 0.5, -40);
+    // achter de boot, iets hoger: je kijkt over de schouders van de bemanning de golf in
+    cam.position.set(1.3, -R + 6.2, 3);
+    cam.lookAt(0, -R + 2.4, -60);
     cam.updateProjectionMatrix();
     // de vaart loopt op tijd, en sneller als er harder gescrold wordt
     const v = reduced ? 0 : (9 + 60 * tunnel.uit) * tunnel.snelheid;
@@ -866,8 +871,8 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
     buisMat.uniforms.uTijd.value = t;
     buisMat.uniforms.uUit.value = tunnel.uit;
     // boot voor je uit, deint licht
-    tBoot.position.set(Math.sin(t * 0.4) * 0.6, -R + 1.6 + Math.sin(t * 1.1) * 0.15, -17 - tunnel.uit * 30);
-    tBoot.rotation.z = Math.sin(t * 0.9) * 0.04;
+    tBoot.position.set(Math.sin(t * 0.4) * 0.25, -R + 1.5 + Math.sin(t * 1.1) * 0.12, -10 - tunnel.uit * 34);
+    tBoot.rotation.x = Math.sin(t * 0.9) * 0.03; // rollen om de lengteas
     animateCrew(t, tBoot, tCrew, 2.6);
     for (const st of tSterren) {
       st.position.z += v * dt * 1.15;
