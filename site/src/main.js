@@ -116,11 +116,13 @@ function setupScroll() {
     });
   }
   // welke scène het canvas toont: de opening, de tunnel, of niets (als een sectie het bedekt)
-  const zicht = { opening: true, reis: false };
+  const zicht = { opening: true, reis: false, slo: false };
   const kies = () => {
-    renderen = zicht.opening || zicht.reis;
-    if (golf) golf.state.scene = zicht.reis ? 'tunnel' : 'opening';
+    renderen = zicht.opening || zicht.reis || zicht.slo;
+    if (golf) golf.state.scene = zicht.slo ? 'zuilen' : zicht.reis ? 'tunnel' : 'opening';
   };
+  ScrollTrigger.create({ trigger: '#slo', start: 'top bottom', end: 'bottom top', onToggle: (self) => { zicht.slo = self.isActive; kies(); } });
+  setupSlo();
   ScrollTrigger.create({ trigger: '#opening', start: 'top bottom', end: 'bottom top', onToggle: (self) => { zicht.opening = self.isActive; kies(); } });
   ScrollTrigger.create({ trigger: '#reis', start: 'top bottom', end: 'bottom top', onToggle: (self) => { zicht.reis = self.isActive; kies(); } });
   setupReis();
@@ -247,11 +249,73 @@ function setupReis() {
   gsap.to('.reis__midden', { opacity: 0, ease: 'none', scrollTrigger: { trigger: '#reis', start: '82% bottom', end: 'bottom bottom', scrub: true } });
 }
 
+/* ---------- 04 · SLO ---------- */
+function setupSlo() {
+  const z = golf && golf.zuilen;
+  const aanzetten = () => {
+    if (!z) return;
+    // de schermen flikkeren aan, zoals echte schermen
+    gsap.timeline()
+      .to(z, { aan: 0.5, duration: 0.08 }).to(z, { aan: 0.1, duration: 0.08 })
+      .to(z, { aan: 0.8, duration: 0.1 }).to(z, { aan: 0.35, duration: 0.12 })
+      .to(z, { aan: 1, duration: 0.9, ease: 'power2.out' });
+  };
+  if (reduced || !z) {
+    if (z) { REVEAL.zuilEcht.value = 2; REVEAL.zuilKopie.value = 2; Object.assign(z, { draai: 0, schaal: 1, aan: 1 }); }
+  } else {
+    // dezelfde onthulling als de opening: effen blauw, ruis, indraaien; op 0,75x
+    const tl = gsap.timeline({ paused: true, defaults: { duration: 6, ease: 'power4.out' } }).timeScale(0.75)
+      .fromTo(REVEAL.zuilKopie, { value: -0.85 }, { value: 1.2 }, 0)
+      .fromTo(REVEAL.zuilEcht, { value: -0.85 }, { value: 1.2 }, 0.3)
+      .fromTo(z, { draai: Math.PI * 0.5 }, { draai: 0, duration: 3 }, 0)
+      .fromTo(z, { schaal: 0.7 }, { schaal: 1, duration: 3, ease: 'power4.inOut' }, 0)
+      .add(aanzetten, 2.2);
+    ScrollTrigger.create({ trigger: '#slo', start: 'top 85%', once: true, onEnter: () => tl.play() });
+    ScrollTrigger.create({ trigger: '#slo', start: 'top top', end: 'bottom top', scrub: true, onUpdate: (self) => { z.scroll = self.progress; } });
+  }
+
+  // tekst: cirkel tekent zichzelf, kop per letter
+  if (!reduced) {
+    const blok = $('#slo .moment__tekst');
+    const lijn = blok.querySelector('.index__lijn');
+    const omtrek = 2 * Math.PI * 28;
+    lijn.style.strokeDasharray = omtrek;
+    gsap.set(lijn, { strokeDashoffset: omtrek });
+    const kop = SplitText.create('#slo-kop', { type: 'words, chars' });
+    gsap.set([kop.chars, blok.querySelector('.index__nr')], { opacity: 0 });
+    gsap.set([blok.querySelector('.kaart__kicker'), blok.querySelector('.moment__regel')], { opacity: 0, y: 12 });
+    gsap.timeline({ scrollTrigger: { trigger: blok, start: 'top 80%' } })
+      .to(lijn, { strokeDashoffset: 0, duration: 2, ease: 'power3.inOut' }, 0)
+      .from(blok.querySelector('.index__svg'), { rotation: -360, duration: 2, ease: 'power3.inOut', transformOrigin: '50% 50%' }, 0)
+      .to(blok.querySelector('.index__nr'), { opacity: 1, duration: 0.8 }, 1)
+      .to(blok.querySelector('.kaart__kicker'), { opacity: 1, y: 0, duration: 1.2, ease: 'power3.out' }, 0.5)
+      .to(kop.chars, { opacity: 1, duration: 2, ease: 'power1.out', stagger: 0.02 }, 0.7)
+      .to(blok.querySelector('.moment__regel'), { opacity: 1, y: 0, duration: 1.6, ease: 'power3.out' }, 1.4);
+
+    // het echte werk opent zich van onder naar boven
+    gsap.utils.toArray('#slo-werk .werk__media').forEach((m, i) => {
+      gsap.fromTo(m, { clipPath: 'inset(100% 0% 0% 0%)' }, {
+        clipPath: 'inset(0% 0% 0% 0%)', duration: 1.6, ease: 'power3.out', delay: i * 0.15,
+        scrollTrigger: { trigger: m, start: 'top 85%' },
+      });
+      gsap.fromTo(m.parentElement, { y: 40 + i * 30 }, { y: -20 - i * 30, ease: 'none', scrollTrigger: { trigger: '#slo-werk', start: 'top bottom', end: 'bottom top', scrub: true } });
+    });
+  }
+  // video speelt alleen als hij in beeld is
+  const video = $('#slo-werk video');
+  ScrollTrigger.create({
+    trigger: video, start: 'top bottom', end: 'bottom top',
+    onToggle: (self) => {
+      if (self.isActive && !reduced) { video.preload = 'auto'; video.play().catch(() => {}); } else video.pause();
+    },
+  });
+}
+
 /* ---------- momenten: welke stip is aan ---------- */
 function setupMomenten() {
   const stippen = [...document.querySelectorAll('.momenten__stippen li')];
   const zet = (i) => stippen.forEach((s, k) => s.classList.toggle('is-nu', k === i));
-  [['#opening', 0], ['#kaart', 0], ['#blauw', 1]].forEach(([sel, i]) => {
+  [['#opening', 0], ['#kaart', 0], ['#blauw', 1], ['#reis', 2], ['#slo', 3], ['#slo-werk', 3]].forEach(([sel, i]) => {
     ScrollTrigger.create({ trigger: sel, start: 'top 50%', end: 'bottom 50%', onToggle: (self) => self.isActive && zet(i) });
   });
 }

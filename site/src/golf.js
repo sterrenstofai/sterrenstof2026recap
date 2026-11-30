@@ -54,6 +54,8 @@ const fogUniforms = () => ({
 export const REVEAL = {
   echt: { value: 2 },   // -1 = niets, 1.2 = alles
   kopie: { value: 2 },
+  zuilEcht: { value: -1 },  // de lichtzuilen van SLO hebben een eigen onthulling
+  zuilKopie: { value: -1 },
 };
 const revealChunk = /* glsl */ `
   uniform float uReveal;
@@ -74,13 +76,13 @@ const revealChunk = /* glsl */ `
     if (uRevealKopie < 1.15 && rf_ > uRevealKopie) discard; \
     if (uReveal < 1.15 && rf_ > uReveal) { gl_FragColor = vec4(KOPIE_KLEUR, 1.0); return; } }
 `;
-const revealUniform = (which) => ({ uReveal: REVEAL[which], uRevealKopie: REVEAL.kopie });
+const revealUniform = (which, kopie = 'kopie') => ({ uReveal: REVEAL[which], uRevealKopie: REVEAL[kopie] });
 
-function toonMaterial({ lit, shade, stripe = 0, stripeColor = PAL.inkt, side = THREE.FrontSide, fog = true, reveal = 'echt' }) {
+function toonMaterial({ lit, shade, stripe = 0, stripeColor = PAL.inkt, side = THREE.FrontSide, fog = true, reveal = 'echt', revealKopie = 'kopie' }) {
   return new THREE.ShaderMaterial({
     side,
     uniforms: {
-      ...revealUniform(reveal),
+      ...revealUniform(reveal, revealKopie),
       uLit: { value: hex(lit) },
       uShade: { value: hex(shade) },
       uStripe: { value: stripe },
@@ -889,6 +891,147 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
     renderer.render(postScene, postCam);
   }
 
+  /* ---------------- 04 · lichtzuilen (SLO) ---------------- */
+  // Drie lichtzuilen op crème papier, in de geest van prent 06. De contour
+  // komt uit de nabewerking (dieptesprongen). Eigen
+  // onthulling (effen blauw, ruis, indraaien); daarna gaan de schermen aan.
+  const zuilen = { scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(30, 1, 1, 600), draai: Math.PI * 0.5, schaal: 0.7, scroll: 0, aan: 0, mx: 0, my: 0 };
+  const zMuis = new THREE.Group(), zGroep = new THREE.Group();
+  zMuis.add(zGroep);
+  zuilen.scene.add(zMuis);
+  // scherminhoud: crème licht met blauwe ringen en goudstof (getekend op canvas)
+  const schermCanvas = document.createElement('canvas');
+  schermCanvas.width = 512; schermCanvas.height = 1024;
+  {
+    const c = schermCanvas.getContext('2d');
+    const g = c.createLinearGradient(0, 0, 512, 0);
+    g.addColorStop(0, '#efe3c4'); g.addColorStop(0.5, '#fbf3df'); g.addColorStop(1, '#efe3c4');
+    c.fillStyle = g; c.fillRect(0, 0, 512, 1024);
+    let z = 5; const r = () => ((z = (z * 16807) % 2147483647) / 2147483647);
+    // banen van dunne lijnen
+    c.strokeStyle = 'rgba(47, 90, 153, .35)'; c.lineWidth = 2;
+    for (let y = 0; y < 1024; y += 64) for (let k = 0; k < 4; k++) { c.beginPath(); c.moveTo(0, y + k * 6); c.lineTo(512, y + k * 6); c.stroke(); }
+    // grote vette ringen en half gevulde cirkels, in een rustig raster
+    for (let i = 0; i < 9; i++) {
+      const x = i % 2 ? 330 : 180, y = 60 + i * 114, rad = 58 + r() * 30;
+      c.lineWidth = 14; c.strokeStyle = '#1f3f7a';
+      c.beginPath(); c.arc(x, y, rad, 0, Math.PI * 2); c.stroke();
+      c.fillStyle = r() < 0.5 ? '#2f5a99' : '#1f3f7a';
+      c.beginPath(); c.arc(x, y, rad * 0.55, Math.PI * (0.5 + r()), Math.PI * (1.5 + r())); c.fill();
+      c.lineWidth = 3; c.strokeStyle = '#5f8bc6';
+      c.beginPath(); c.arc(x, y, rad + 16, 0, Math.PI * 2); c.stroke();
+    }
+    c.fillStyle = '#d8b25a';
+    for (let i = 0; i < 200; i++) { c.beginPath(); c.arc(r() * 512, r() * 1024, 1.5 + r() * 3, 0, Math.PI * 2); c.fill(); }
+  }
+  const schermTex = new THREE.CanvasTexture(schermCanvas);
+  schermTex.colorSpace = THREE.NoColorSpace;
+  schermTex.wrapS = schermTex.wrapT = THREE.RepeatWrapping;
+  const schermMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uMap: { value: schermTex }, uAan: { value: 0 }, uLoop: { value: 0 },
+      uUit: { value: hex(0x1d3c78) }, ...revealUniform('zuilEcht', 'zuilKopie'),
+    },
+    vertexShader: /* glsl */ `varying vec2 vUv; varying vec3 vW; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: /* glsl */ `
+      uniform sampler2D uMap; uniform float uAan, uLoop; uniform vec3 uUit;
+      varying vec2 vUv; varying vec3 vW;
+      ${revealChunk}
+      void main(){
+        REVEAL_STAGE(vW)
+        vec3 aan = texture2D(uMap, vec2(vUv.x, vUv.y * 2.0 - uLoop)).rgb;
+        // de randen van het scherm gloeien iets minder
+        float rand = smoothstep(0.0, 0.08, vUv.x) * smoothstep(1.0, 0.92, vUv.x);
+        aan *= mix(0.86, 1.0, rand);
+        gl_FragColor = vec4(mix(uUit, aan, uAan), 1.0);
+      }`,
+  });
+  const lijfMat = toonMaterial({ lit: 0x1f3f7a, shade: 0x14285a, fog: false, reveal: 'zuilEcht', revealKopie: 'zuilKopie' });
+  const zuilData = [[-11, 27, -4], [0, 33, 2], [11, 24, -2]];
+  zuilData.forEach(([x, h, zz], i) => {
+    const zuil = new THREE.Group();
+    const b = 5.2;
+    const lijf = new THREE.Mesh(new THREE.BoxGeometry(b, h, b), lijfMat);
+    lijf.position.y = h / 2;
+    const scherm = new THREE.Mesh(new THREE.BoxGeometry(b * 1.02, h - 3.2, b * 1.02), schermMat);
+    scherm.position.y = h / 2 + 0.2;
+    const sok = new THREE.Mesh(new THREE.BoxGeometry(b * 1.12, 1.2, b * 1.12), lijfMat);
+    sok.position.y = 0.6;
+    zuil.add(lijf, scherm, sok);
+    zuil.position.set(x, 0, zz);
+    zuil.rotation.y = 0.35 - i * 0.18;
+    zGroep.add(zuil);
+  });
+  // schaduw op het papier
+  const schaduwMat = new THREE.MeshBasicMaterial({ color: new THREE.Color().setHex(0x101b33, THREE.LinearSRGBColorSpace), transparent: true, opacity: 0.1, depthWrite: false });
+  zuilData.forEach(([x, , zz]) => {
+    const s2 = new THREE.Mesh(new THREE.CircleGeometry(6, 40), schaduwMat);
+    s2.rotation.x = -Math.PI / 2; s2.scale.set(1, 0.45, 1); s2.position.set(x + 1.5, 0.02, zz + 1);
+    zGroep.add(s2);
+  });
+  // warm licht op het papier onder elke zuil, gaat mee aan met de schermen
+  const lichtMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    uniforms: { uAan: { value: 0 }, uKleur: { value: hex(0xf2d58c) } },
+    vertexShader: /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+    fragmentShader: /* glsl */ `uniform float uAan; uniform vec3 uKleur; varying vec2 vUv;
+      void main(){ float d = length(vUv - 0.5) * 2.0; float a = (1.0 - smoothstep(0.2, 1.0, d)) * 0.55 * uAan;
+        // twee drukgangen: zachte gloed en een vlakke kern
+        a += (1.0 - step(0.42, d)) * 0.18 * uAan; gl_FragColor = vec4(uKleur, a); }`,
+  });
+  zuilData.forEach(([x, , zz]) => {
+    const l = new THREE.Mesh(new THREE.PlaneGeometry(22, 22), lichtMat);
+    l.rotation.x = -Math.PI / 2; l.scale.set(1, 0.6, 1); l.position.set(x, 0.05, zz + 2);
+    l.renderOrder = 2;
+    zGroep.add(l);
+  });
+
+  // goudstof in de lucht
+  const zsN = 220, zsp = new Float32Array(zsN * 3), zss = new Float32Array(zsN), zsd = new Float32Array(zsN), zsc = new Float32Array(zsN * 3);
+  for (let i = 0; i < zsN; i++) {
+    zsp[i * 3] = -60 + rnd() * 120; zsp[i * 3 + 1] = rnd() * 60; zsp[i * 3 + 2] = -50 + rnd() * 60;
+    zss[i] = 3 + rnd() * 5; zsd[i] = rnd() * 0.9;
+    zsc[i * 3] = gold.x; zsc[i * 3 + 1] = gold.y; zsc[i * 3 + 2] = gold.z;
+  }
+  const zsGeo = new THREE.BufferGeometry();
+  zsGeo.setAttribute('position', new THREE.BufferAttribute(zsp, 3));
+  zsGeo.setAttribute('aSize', new THREE.BufferAttribute(zss, 1));
+  zsGeo.setAttribute('aSeed', new THREE.BufferAttribute(zsd, 1));
+  zsGeo.setAttribute('aColor', new THREE.BufferAttribute(zsc, 3));
+  const zsMat = starMaterial(dpr);
+  zsMat.uniforms.uOpacity.value = 0;
+  const zStof = new THREE.Points(zsGeo, zsMat);
+  zStof.frustumCulled = false;
+  zGroep.add(zStof);
+
+  function renderZuilen(dt) {
+    const t = state.time;
+    const cam = zuilen.camera;
+    const staand = state.aspect < 0.9;
+    cam.fov = staand ? 48 : 30;
+    cam.aspect = state.aspect;
+    if (staand) { cam.position.set(0, 26, 96); cam.lookAt(0, 22, 0); }
+    else { cam.position.set(-14, 24, 92); cam.lookAt(-14, 17, 0); }
+    cam.updateProjectionMatrix();
+    // zuilen rechts op de laptop (tekst links), in het midden op de telefoon
+    zGroep.position.set(staand ? 0 : 6, zuilen.scroll * 10, 0);
+    zGroep.rotation.y = zuilen.draai - zuilen.scroll * Math.PI * 0.08;
+    zGroep.scale.setScalar(zuilen.schaal);
+    zMuis.rotation.y += (state.mx * 0.06 - zMuis.rotation.y) * Math.min(1, dt * 1.2);
+    zMuis.rotation.x += (state.my * 0.025 - zMuis.rotation.x) * Math.min(1, dt * 1.2);
+    schermMat.uniforms.uAan.value = zuilen.aan;
+    lichtMat.uniforms.uAan.value = zuilen.aan;
+    schermMat.uniforms.uLoop.value = reduced ? 0 : t * 0.02;
+    zsMat.uniforms.uTime.value = t;
+    zsMat.uniforms.uOpacity.value = zuilen.aan;
+    postMat.uniforms.uNear.value = cam.near;
+    postMat.uniforms.uFar.value = cam.far;
+    renderer.setRenderTarget(rt);
+    renderer.render(zuilen.scene, cam);
+    renderer.setRenderTarget(null);
+    renderer.render(postScene, postCam);
+  }
+
   /* ---------------- camera ---------------- */
   // De camera staat stil. Alleen de wereld beweegt (onthulling, scrollen, muis).
   const state = {
@@ -951,6 +1094,7 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
   function render(dt) {
     state.time += dt;
     if (state.scene === 'tunnel') { renderTunnel(dt); return; }
+    if (state.scene === 'zuilen') { renderZuilen(dt); return; }
     postMat.uniforms.uNear.value = camera.near;
     postMat.uniforms.uFar.value = camera.far;
     const t = state.time;
@@ -998,6 +1142,7 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
     render,
     resize,
     tunnel,
+    zuilen,
     verwijderKopie() {}, // niet meer nodig: het blauwe stadium zit in de materialen
     dispose() { renderer.dispose(); rt.dispose(); },
   };
