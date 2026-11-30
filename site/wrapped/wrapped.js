@@ -55,7 +55,7 @@ const anims = {
       bgDrift(s);
       gsap.from(kader, { y: 80, rotation: (Math.random() < 0.5 ? -1 : 1) * 5, scale: 0.85, opacity: 0, duration: 1.1, ease: 'expo.out' });
     } else if (media.tagName === 'IMG') {
-      gsap.fromTo(media, { scale: 1.18 }, { scale: 1, duration: 9, ease: 'power1.out' });
+      gsap.fromTo(media, { scale: 1.07 }, { scale: 1, duration: 9, ease: 'power1.out' });
     } else {
       gsap.from(media, { scale: 1.12, duration: 1.4, ease: 'expo.out' });
     }

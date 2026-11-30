@@ -69,3 +69,5 @@ Muziek: "Sterrenstof" van De Jeugd van Tegenwoordig via de officiële Spotify-em
 Link: knop "Bekijk ons jaar als story" in het slot, en "Wrapped" rechtsboven op de hoofdpagina.
 
 Werk in de story: zeven kaarten na de tracklist. SLO als schermvullende video, Autogroep Twente en Love the Loop als video in een kader (14 en 12 s, verkleind), de rest als beeld in een kader op hun eigen patroon. Video laadt pas vlak voor de kaart, speelt alleen als de kaart in beeld is, pauzeert mee; de kaart duurt zo lang als de video (max 16 s).
+
+Werkkaarten herzien: Binc eruit; Autogroep Twente schermvullend (staand fragment 16-32 s uit de merkfilm); Job = oranje jas, Love the Loop = vrouw met tas (beide staand bijgesneden van sterrenstof.ai); Jähnig + ter Braak = mockup uit Higgsfield (hand met telefoon in een straat) met het echte schermbeeld erin geplakt, zodat de site zelf niet door AI is nagetekend.
