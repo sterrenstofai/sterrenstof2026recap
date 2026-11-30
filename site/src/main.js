@@ -121,6 +121,9 @@ function setupScroll() {
     onToggle: (self) => { renderen = !self.isActive; },
   });
 
+  setupCijfers();
+  setupMomenten();
+
   // 2. kaart: cirkel tekent zichzelf terwijl hij ronddraait; tekst per letter
   const lijn = $('.index__lijn');
   const omtrek = 2 * Math.PI * 28;
@@ -146,6 +149,77 @@ function setupScroll() {
   const paden = gsap.utils.toArray('.waaier path');
   paden.forEach((p) => { const l = p.getTotalLength(); p.style.strokeDasharray = l; p.style.strokeDashoffset = l; });
   gsap.to(paden, { strokeDashoffset: 0, duration: 2.4, ease: 'power3.inOut', stagger: 0.12, scrollTrigger: { trigger: '.blauw', start: 'top 70%' } });
+}
+
+/* ---------- teller: elk cijfer rolt in een eigen kolom ---------- */
+function maakTeller(el) {
+  const tekst = el.dataset.teller;
+  el.setAttribute('aria-label', tekst);
+  el.textContent = '';
+  const wrap = document.createElement('span');
+  wrap.className = 'teller';
+  wrap.setAttribute('aria-hidden', 'true');
+  const kolommen = [];
+  for (const ch of tekst) {
+    if (/[0-9]/.test(ch)) {
+      const k = document.createElement('span');
+      k.className = 'teller__kolom';
+      // twee rondes cijfers, zodat het rollen langer duurt dan één stap
+      for (let r = 0; r < 2; r++) for (let d = 0; d < 10; d++) { const s = document.createElement('span'); s.textContent = d; k.appendChild(s); }
+      wrap.appendChild(k);
+      kolommen.push({ k, doel: 10 + Number(ch) });
+    } else {
+      const v = document.createElement('span');
+      v.className = 'teller__vast';
+      v.textContent = ch;
+      wrap.appendChild(v);
+    }
+  }
+  el.appendChild(wrap);
+  return kolommen;
+}
+// rollen in pixels: de hoogte van één cijfer wordt in de pagina gemeten
+const stap = (c) => c.k.firstElementChild.offsetHeight; // zonder schaling van de ring
+function rol(kolommen, vertraging = 0) {
+  return gsap.fromTo(kolommen.map((c) => c.k), { y: 0 }, {
+    y: (i) => -kolommen[i].doel * stap(kolommen[i]),
+    duration: 2, ease: 'power3.out', stagger: 0.075, delay: vertraging,
+  });
+}
+
+function setupCijfers() {
+  const tellers = [...document.querySelectorAll('[data-teller]')].map((el) => ({ el, kolommen: maakTeller(el) }));
+  if (reduced) {
+    tellers.forEach((t) => t.kolommen.forEach((c) => gsap.set(c.k, { y: -c.doel * stap(c) })));
+    return;
+  }
+  // bij binnenkomst: cirkels groeien vanuit het niets, het patroon zakt in, de cijfers rollen
+  gsap.set(['.cijfers__label', '.cijfers__kop span', '.cijfers__item', '.cijfers__regel'], { opacity: 0, y: 14 });
+  gsap.timeline({ scrollTrigger: { trigger: '.ring', start: 'top 75%' } })
+    .from(['.ring__lijn--buiten', '.ring__patroon', '.ring__lijn--binnen'], { scale: 0, duration: 2, ease: 'expo.out', stagger: 0.2 }, 0)
+    .from('.ring__patroon', { backgroundSize: '140%', duration: 2, ease: 'expo.out' }, 0)
+    .from('.ring__in', { scale: 0, duration: 2, ease: 'expo.out' }, 0.5)
+    .add(() => { const t = tellers.find((x) => x.el.classList.contains('ring__getal')); rol(t.kolommen); }, 0.5)
+    .from(['.ring__boven', '.ring__onder'], { opacity: 0, duration: 1.5, ease: 'sine.out' }, 1.2);
+  gsap.timeline({ scrollTrigger: { trigger: '.cijfers__tekst', start: 'top 75%' } })
+    .to(['.cijfers__label', '.cijfers__kop span'], { opacity: 1, y: 0, duration: 1.6, ease: 'power3.out', stagger: 0.15 }, 0)
+    .to('.cijfers__item', { opacity: 1, y: 0, duration: 1.6, ease: 'power3.out', stagger: 0.2 }, 0.5)
+    .add(() => tellers.filter((x) => x.el.classList.contains('cijfers__getal')).forEach((t, i) => rol(t.kolommen, i * 0.2)), 0.6)
+    .to('.cijfers__regel', { opacity: 0.7, y: 0, duration: 2, ease: 'sine.out' }, 1.2);
+  // de ring draait langzaam mee met scrollen
+  gsap.fromTo('.ring__patroon', { rotation: -25 }, {
+    rotation: 35, ease: 'none',
+    scrollTrigger: { trigger: '.ring', start: 'top bottom', end: 'bottom top', scrub: true },
+  });
+}
+
+/* ---------- momenten: welke stip is aan ---------- */
+function setupMomenten() {
+  const stippen = [...document.querySelectorAll('.momenten__stippen li')];
+  const zet = (i) => stippen.forEach((s, k) => s.classList.toggle('is-nu', k === i));
+  [['#opening', 0], ['#kaart', 0], ['#blauw', 1]].forEach(([sel, i]) => {
+    ScrollTrigger.create({ trigger: sel, start: 'top 50%', end: 'bottom 50%', onToggle: (self) => self.isActive && zet(i) });
+  });
 }
 
 document.addEventListener('keydown', (e) => {
