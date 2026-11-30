@@ -274,6 +274,12 @@ main { position: relative; z-index: 1; }
 .werk__stuk--groot .werk__media { aspect-ratio: 9 / 16; max-height: 120svh; }
 .werk__stuk figcaption { margin-top: 12px; opacity: .7; }
 
+.moment--nacht .moment__tekst { color: var(--vel); }
+.werk--nacht { background: var(--blauw); color: var(--vel); }
+.werk__duo { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; max-width: 1000px; }
+.werk__duo .werk__stuk:last-child { margin-top: 16svh; }
+.werk__media--poster { aspect-ratio: 3432 / 4989; }
+
 /* ---------- volgend moment ---------- */
 .volgende { position: relative; z-index: 3; min-height: 100svh; display: grid; place-items: center; background: var(--papier); color: var(--blauw); }
 .volgende p { opacity: .6; padding: 0 24px; text-align: center; }
@@ -291,6 +297,8 @@ main { position: relative; z-index: 1; }
   .werk__stuk--groot { grid-row: auto; }
   .werk__stuk--a, .werk__stuk--b { width: 82%; margin-top: 0; }
   .werk__stuk--b { margin-left: auto; }
+  .werk__duo { grid-template-columns: 1fr; gap: 28px; }
+  .werk__duo .werk__stuk:last-child { margin-top: 0; width: 82%; margin-left: auto; }
   .cijfers { grid-template-columns: 1fr; padding: 16svh 22px 10svh; gap: 40px; }
   .cijfers__tekst { justify-self: center; text-align: center; order: 1; }
   .cijfers__label { justify-content: center; }

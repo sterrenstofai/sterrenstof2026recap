@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import ringPatroon from './img/ring-patroon.jpg';
+import abriPoster from './img/abri-poster.jpg';
 
 const hex = (h) => {
   const c = new THREE.Color().setHex(h, THREE.LinearSRGBColorSpace); // ongewijzigd
@@ -56,6 +57,8 @@ export const REVEAL = {
   kopie: { value: 2 },
   zuilEcht: { value: -1 },  // de lichtzuilen van SLO hebben een eigen onthulling
   zuilKopie: { value: -1 },
+  abriEcht: { value: -1 },  // en de abri van Sheltersuit ook
+  abriKopie: { value: -1 },
 };
 const revealChunk = /* glsl */ `
   uniform float uReveal;
@@ -71,18 +74,18 @@ const revealChunk = /* glsl */ `
   // Objecten kennen drie toestanden op dezelfde plek: onzichtbaar, effen blauw, echt.
   // Zo beweegt het blauwe stadium altijd precies mee met het object.
   uniform float uRevealKopie;
-  const vec3 KOPIE_KLEUR = vec3(0.078, 0.157, 0.353);
+  uniform vec3 KOPIE_KLEUR; // effen kleur van het tussenstadium (blauw, of crème op een blauwe scène)
   #define REVEAL_STAGE(P) { float rf_ = rField((P) * 0.07); \
     if (uRevealKopie < 1.15 && rf_ > uRevealKopie) discard; \
     if (uReveal < 1.15 && rf_ > uReveal) { gl_FragColor = vec4(KOPIE_KLEUR, 1.0); return; } }
 `;
-const revealUniform = (which, kopie = 'kopie') => ({ uReveal: REVEAL[which], uRevealKopie: REVEAL[kopie] });
+const revealUniform = (which, kopie = 'kopie', kleur = 0x14285a) => ({ uReveal: REVEAL[which], uRevealKopie: REVEAL[kopie], KOPIE_KLEUR: { value: hex(kleur) } });
 
-function toonMaterial({ lit, shade, stripe = 0, stripeColor = PAL.inkt, side = THREE.FrontSide, fog = true, reveal = 'echt', revealKopie = 'kopie' }) {
+function toonMaterial({ lit, shade, stripe = 0, stripeColor = PAL.inkt, side = THREE.FrontSide, fog = true, reveal = 'echt', revealKopie = 'kopie', kopieKleur = 0x14285a }) {
   return new THREE.ShaderMaterial({
     side,
     uniforms: {
-      ...revealUniform(reveal, revealKopie),
+      ...revealUniform(reveal, revealKopie, kopieKleur),
       uLit: { value: hex(lit) },
       uShade: { value: hex(shade) },
       uStripe: { value: stripe },
@@ -147,7 +150,7 @@ function outlineMaterial(width = 0.0021, reveal = 'echt') {
 }
 
 // Vlak materiaal voor het Blender-model: kleur of patroon, geen licht.
-function flatMaterial({ map = null, color = 0xffffff, side = THREE.FrontSide, reveal = 'echt', offset = false }) {
+function flatMaterial({ map = null, color = 0xffffff, side = THREE.FrontSide, reveal = 'echt', revealKopie = 'kopie', kopieKleur = 0x14285a, offset = false, fog = true }) {
   return new THREE.ShaderMaterial({
     side,
     polygonOffset: offset,
@@ -157,7 +160,8 @@ function flatMaterial({ map = null, color = 0xffffff, side = THREE.FrontSide, re
       uMap: { value: map },
       uUseMap: { value: map ? 1 : 0 },
       uColor: { value: hex(color) },
-      ...revealUniform(reveal),
+      uUseFog: { value: fog ? 1 : 0 },
+      ...revealUniform(reveal, revealKopie, kopieKleur),
       ...fogUniforms(),
     },
     vertexShader: /* glsl */ `
@@ -169,14 +173,14 @@ function flatMaterial({ map = null, color = 0xffffff, side = THREE.FrontSide, re
         gl_Position = projectionMatrix * viewMatrix * w;
       }`,
     fragmentShader: /* glsl */ `
-      uniform sampler2D uMap; uniform float uUseMap; uniform vec3 uColor;
+      uniform sampler2D uMap; uniform float uUseMap, uUseFog; uniform vec3 uColor;
       varying vec2 vUv; varying vec3 vW;
       ${fogChunk}
       ${revealChunk}
       void main() {
         REVEAL_STAGE(vW)
         vec3 col = uUseMap > 0.5 ? texture2D(uMap, vUv).rgb : uColor;
-        col = applyFog(col, distance(vW, cameraPosition));
+        if (uUseFog > 0.5) col = applyFog(col, distance(vW, cameraPosition));
         gl_FragColor = vec4(col, 1.0);
       }`,
   });
@@ -1032,6 +1036,98 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
     renderer.render(postScene, postCam);
   }
 
+  /* ---------------- 05 · abri (Sheltersuit) ---------------- */
+  // Een abri in de sneeuw, 's nachts. In de lichtbak hangt de echte poster
+  // van de campagne. Op blauw verschijnt hij via een crème tussenstadium.
+  const abri = { scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(30, 1, 1, 900), draai: Math.PI * 0.5, schaal: 0.7, scroll: 0, aan: 0 };
+  abri.scene.background = new THREE.Color().setHex(0x1f3f7a, THREE.LinearSRGBColorSpace);
+  const aMuis = new THREE.Group(), aGroep = new THREE.Group();
+  aMuis.add(aGroep); abri.scene.add(aMuis);
+  const ar = { reveal: 'abriEcht', revealKopie: 'abriKopie', kopieKleur: PAL.creme, fog: false };
+  const staal = toonMaterial({ lit: 0x2a3a5c, shade: 0x141d33, ...ar });
+  const sneeuw = toonMaterial({ lit: 0xf3ecdc, shade: 0xc3cede, ...ar });
+  const glas = new THREE.MeshBasicMaterial({ color: new THREE.Color().setHex(0x9fb6d8, THREE.LinearSRGBColorSpace), transparent: true, opacity: 0.18, depthWrite: false });
+  const posterTex = new THREE.TextureLoader().load(abriPoster);
+  posterTex.colorSpace = THREE.NoColorSpace;
+  const posterMat = flatMaterial({ map: posterTex, ...ar });
+  const doos = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); aGroep.add(m); return m; };
+  // grond met sneeuw, dak met sneeuw, palen, bank, lichtbak
+  doos(22, 0.6, 10, sneeuw, 0, -0.3, 0);
+  doos(16, 0.7, 6, staal, 0, 9.2, 0);
+  doos(16.6, 0.5, 6.4, sneeuw, 0, 9.75, 0);
+  for (const x of [-7.6, 0, 7.6]) doos(0.45, 9, 0.45, staal, x, 4.5, -2.6);
+  for (const x of [-7.6, 7.6]) doos(0.45, 9, 0.45, staal, x, 4.5, 2.6);
+  doos(6, 0.35, 1.2, staal, -3.6, 1.7, -1.8);
+  for (const x of [-6, -1.2]) doos(0.3, 1.7, 0.3, staal, x, 0.85, -1.8);
+  doos(5.6, 8.2, 0.6, staal, 3.8, 4.4, -2.5);
+  const poster = new THREE.Mesh(new THREE.PlaneGeometry(5.0, 7.27), posterMat);
+  poster.position.set(3.8, 4.4, -2.18);
+  aGroep.add(poster);
+  // glas achter en aan de zijkant
+  const ruit = (w, h, x, y, z, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), glas); m.position.set(x, y, z); m.rotation.y = ry; m.renderOrder = 4; aGroep.add(m); };
+  ruit(7.2, 8.2, -3.8, 4.5, -2.6, 0);
+  ruit(5, 8.2, -7.6, 4.5, 0, Math.PI / 2);
+  // warm licht van de lichtbak op de sneeuw
+  const abriLicht = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    uniforms: { uAan: { value: 0 }, uKleur: { value: hex(0xf2d58c) } },
+    vertexShader: /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+    fragmentShader: /* glsl */ `uniform float uAan; uniform vec3 uKleur; varying vec2 vUv;
+      void main(){ float d = length(vUv - 0.5) * 2.0; float a = (1.0 - smoothstep(0.1, 1.0, d)) * 0.5 * uAan; gl_FragColor = vec4(uKleur, a); }`,
+  });
+  const lichtVlak = new THREE.Mesh(new THREE.PlaneGeometry(14, 10), abriLicht);
+  lichtVlak.rotation.x = -Math.PI / 2; lichtVlak.position.set(3.8, 0.02, 1.5); lichtVlak.renderOrder = 3;
+  aGroep.add(lichtVlak);
+  // vallende sneeuw
+  const vlokN = small ? 260 : 420;
+  const vlokPos = new Float32Array(vlokN * 3), vlokV = new Float32Array(vlokN);
+  for (let i = 0; i < vlokN; i++) { vlokPos[i * 3] = -50 + rnd() * 100; vlokPos[i * 3 + 1] = rnd() * 50; vlokPos[i * 3 + 2] = -30 + rnd() * 60; vlokV[i] = 1.2 + rnd() * 2; }
+  const vlokGeo = new THREE.BufferGeometry();
+  vlokGeo.setAttribute('position', new THREE.BufferAttribute(vlokPos, 3));
+  const vlokMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    uniforms: { uDpr: { value: dpr }, uZicht: { value: 0 }, uKleur: { value: hex(0xf3ecdc) } },
+    vertexShader: /* glsl */ `uniform float uDpr; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = uDpr * clamp(220.0 / -mv.z, 1.5, 7.0); }`,
+    fragmentShader: /* glsl */ `uniform float uZicht; uniform vec3 uKleur; void main(){ float r = length(gl_PointCoord - 0.5); if (r > 0.5) discard; gl_FragColor = vec4(uKleur, (1.0 - smoothstep(0.3, 0.5, r)) * uZicht); }`,
+  });
+  const vlokken = new THREE.Points(vlokGeo, vlokMat);
+  vlokken.frustumCulled = false;
+  abri.scene.add(vlokken);
+
+  function renderAbri(dt) {
+    const t = state.time;
+    const cam = abri.camera;
+    const staand = state.aspect < 0.9;
+    cam.fov = staand ? 50 : 30;
+    cam.aspect = state.aspect;
+    if (staand) { cam.position.set(6, 9, 62); cam.lookAt(1, 9.5, 0); }
+    else { cam.position.set(-6, 8, 72); cam.lookAt(-10, 6, 0); }
+    cam.updateProjectionMatrix();
+    aGroep.position.set(staand ? 0 : 1, abri.scroll * 6 - (staand ? 2 : 0), 0);
+    aGroep.rotation.y = abri.draai - 0.35 - abri.scroll * Math.PI * 0.06;
+    aGroep.scale.setScalar(abri.schaal);
+    aMuis.rotation.y += (state.mx * 0.05 - aMuis.rotation.y) * Math.min(1, dt * 1.2);
+    aMuis.rotation.x += (state.my * 0.02 - aMuis.rotation.x) * Math.min(1, dt * 1.2);
+    abriLicht.uniforms.uAan.value = abri.aan;
+    vlokMat.uniforms.uZicht.value = Math.min(1, abri.aan + 0.3);
+    if (!reduced) {
+      const pos = vlokGeo.attributes.position;
+      for (let i = 0; i < vlokN; i++) {
+        let y = pos.getY(i) - vlokV[i] * dt;
+        if (y < 0) y += 50;
+        pos.setY(i, y);
+        pos.setX(i, pos.getX(i) + Math.sin(t * 0.7 + i) * 0.01);
+      }
+      pos.needsUpdate = true;
+    }
+    postMat.uniforms.uNear.value = cam.near;
+    postMat.uniforms.uFar.value = cam.far;
+    renderer.setRenderTarget(rt);
+    renderer.render(abri.scene, cam);
+    renderer.setRenderTarget(null);
+    renderer.render(postScene, postCam);
+  }
+
   /* ---------------- camera ---------------- */
   // De camera staat stil. Alleen de wereld beweegt (onthulling, scrollen, muis).
   const state = {
@@ -1095,6 +1191,7 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
     state.time += dt;
     if (state.scene === 'tunnel') { renderTunnel(dt); return; }
     if (state.scene === 'zuilen') { renderZuilen(dt); return; }
+    if (state.scene === 'abri') { renderAbri(dt); return; }
     postMat.uniforms.uNear.value = camera.near;
     postMat.uniforms.uFar.value = camera.far;
     const t = state.time;
@@ -1143,6 +1240,7 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
     resize,
     tunnel,
     zuilen,
+    abri,
     verwijderKopie() {}, // niet meer nodig: het blauwe stadium zit in de materialen
     dispose() { renderer.dispose(); rt.dispose(); },
   };

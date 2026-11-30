@@ -116,11 +116,13 @@ function setupScroll() {
     });
   }
   // welke scène het canvas toont: de opening, de tunnel, of niets (als een sectie het bedekt)
-  const zicht = { opening: true, reis: false, slo: false };
+  const zicht = { opening: true, reis: false, slo: false, ss: false };
   const kies = () => {
-    renderen = zicht.opening || zicht.reis || zicht.slo;
-    if (golf) golf.state.scene = zicht.slo ? 'zuilen' : zicht.reis ? 'tunnel' : 'opening';
+    renderen = zicht.opening || zicht.reis || zicht.slo || zicht.ss;
+    if (golf) golf.state.scene = zicht.ss ? 'abri' : zicht.slo ? 'zuilen' : zicht.reis ? 'tunnel' : 'opening';
   };
+  ScrollTrigger.create({ trigger: '#sheltersuit', start: 'top bottom', end: 'bottom top', onToggle: (self) => { zicht.ss = self.isActive; kies(); } });
+  setupSheltersuit();
   ScrollTrigger.create({ trigger: '#slo', start: 'top bottom', end: 'bottom top', onToggle: (self) => { zicht.slo = self.isActive; kies(); } });
   setupSlo();
   ScrollTrigger.create({ trigger: '#opening', start: 'top bottom', end: 'bottom top', onToggle: (self) => { zicht.opening = self.isActive; kies(); } });
@@ -311,11 +313,60 @@ function setupSlo() {
   });
 }
 
+/* ---------- tekst van een moment: cirkel tekent zich, kop per letter ---------- */
+function momentTekst(sectie) {
+  if (reduced) return;
+  const blok = $(sectie + ' .moment__tekst');
+  const lijn = blok.querySelector('.index__lijn');
+  const omtrek = 2 * Math.PI * 28;
+  lijn.style.strokeDasharray = omtrek;
+  gsap.set(lijn, { strokeDashoffset: omtrek });
+  const kop = SplitText.create(blok.querySelector('.moment__kop'), { type: 'words, chars' });
+  gsap.set([kop.chars, blok.querySelector('.index__nr')], { opacity: 0 });
+  gsap.set([blok.querySelector('.kaart__kicker'), blok.querySelector('.moment__regel')], { opacity: 0, y: 12 });
+  gsap.timeline({ scrollTrigger: { trigger: blok, start: 'top 80%' } })
+    .to(lijn, { strokeDashoffset: 0, duration: 2, ease: 'power3.inOut' }, 0)
+    .from(blok.querySelector('.index__svg'), { rotation: -360, duration: 2, ease: 'power3.inOut', transformOrigin: '50% 50%' }, 0)
+    .to(blok.querySelector('.index__nr'), { opacity: 1, duration: 0.8 }, 1)
+    .to(blok.querySelector('.kaart__kicker'), { opacity: 1, y: 0, duration: 1.2, ease: 'power3.out' }, 0.5)
+    .to(kop.chars, { opacity: 1, duration: 2, ease: 'power1.out', stagger: 0.02 }, 0.7)
+    .to(blok.querySelector('.moment__regel'), { opacity: 1, y: 0, duration: 1.6, ease: 'power3.out' }, 1.4);
+}
+function werkOpent(sectie) {
+  if (reduced) return;
+  gsap.utils.toArray(sectie + ' .werk__media').forEach((m, i) => {
+    gsap.fromTo(m, { clipPath: 'inset(100% 0% 0% 0%)' }, {
+      clipPath: 'inset(0% 0% 0% 0%)', duration: 1.6, ease: 'power3.out', delay: i * 0.15,
+      scrollTrigger: { trigger: m, start: 'top 85%' },
+    });
+    gsap.fromTo(m.parentElement, { y: 40 + i * 30 }, { y: -20 - i * 30, ease: 'none', scrollTrigger: { trigger: sectie, start: 'top bottom', end: 'bottom top', scrub: true } });
+  });
+}
+
+/* ---------- 05 · Sheltersuit ---------- */
+function setupSheltersuit() {
+  const a = golf && golf.abri;
+  if (reduced || !a) {
+    if (a) { REVEAL.abriEcht.value = 2; REVEAL.abriKopie.value = 2; Object.assign(a, { draai: 0, schaal: 1, aan: 1 }); }
+  } else {
+    const tl = gsap.timeline({ paused: true, defaults: { duration: 6, ease: 'power4.out' } }).timeScale(0.75)
+      .fromTo(REVEAL.abriKopie, { value: -0.85 }, { value: 1.2 }, 0)
+      .fromTo(REVEAL.abriEcht, { value: -0.85 }, { value: 1.2 }, 0.3)
+      .fromTo(a, { draai: Math.PI * 0.5 }, { draai: 0, duration: 3 }, 0)
+      .fromTo(a, { schaal: 0.7 }, { schaal: 1, duration: 3, ease: 'power4.inOut' }, 0)
+      .to(a, { aan: 1, duration: 2.5, ease: 'power2.out' }, 2.2);
+    ScrollTrigger.create({ trigger: '#sheltersuit', start: 'top 85%', once: true, onEnter: () => tl.play() });
+    ScrollTrigger.create({ trigger: '#sheltersuit', start: 'top top', end: 'bottom top', scrub: true, onUpdate: (self) => { a.scroll = self.progress; } });
+  }
+  momentTekst('#sheltersuit');
+  werkOpent('#ss-werk');
+}
+
 /* ---------- momenten: welke stip is aan ---------- */
 function setupMomenten() {
   const stippen = [...document.querySelectorAll('.momenten__stippen li')];
   const zet = (i) => stippen.forEach((s, k) => s.classList.toggle('is-nu', k === i));
-  [['#opening', 0], ['#kaart', 0], ['#blauw', 1], ['#reis', 2], ['#slo', 3], ['#slo-werk', 3]].forEach(([sel, i]) => {
+  [['#opening', 0], ['#kaart', 0], ['#blauw', 1], ['#reis', 2], ['#slo', 3], ['#slo-werk', 3], ['#sheltersuit', 4], ['#ss-werk', 4]].forEach(([sel, i]) => {
     ScrollTrigger.create({ trigger: sel, start: 'top 50%', end: 'bottom 50%', onToggle: (self) => self.isActive && zet(i) });
   });
 }
