@@ -3,7 +3,8 @@
 // eigen shaders (vlakke houtsnedekleuren). Een nabewerking tekent
 // inktlijnen langs dieptesprongen en legt papierkorrel over het beeld.
 import * as THREE from 'three';
-import { waveCrestTexture, waveFaceTexture } from './textures.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 
 const hex = (h) => {
   const c = new THREE.Color().setHex(h, THREE.LinearSRGBColorSpace); // ongewijzigd
@@ -46,10 +47,32 @@ const fogUniforms = () => ({
   uFogFar: { value: FOG.far },
 });
 
-function toonMaterial({ lit, shade, stripe = 0, stripeColor = PAL.inkt, side = THREE.FrontSide, fog = true }) {
+// Onthulling met ruis, zoals de referentie het doet: een fragment is pas
+// zichtbaar als de ruiswaarde op die plek onder de voortgang ligt.
+// Twee voortgangen: de effen blauwe kopie loopt voor, de echte scène volgt.
+export const REVEAL = {
+  echt: { value: 2 },   // -1 = niets, 1.2 = alles
+  kopie: { value: 2 },
+};
+const revealChunk = /* glsl */ `
+  uniform float uReveal;
+  float rHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+  float rNoise(vec3 x) {
+    vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(mix(rHash(i + vec3(0,0,0)), rHash(i + vec3(1,0,0)), f.x), mix(rHash(i + vec3(0,1,0)), rHash(i + vec3(1,1,0)), f.x), f.y),
+               mix(mix(rHash(i + vec3(0,0,1)), rHash(i + vec3(1,0,1)), f.x), mix(rHash(i + vec3(0,1,1)), rHash(i + vec3(1,1,1)), f.x), f.y), f.z);
+  }
+  // vlekkerig veld tussen -1 en 1
+  float rField(vec3 p) { return (rNoise(p) * 0.65 + rNoise(p * 2.13 + 7.1) * 0.35) * 2.0 - 1.0; }
+  bool revealHidden(vec3 p) { return uReveal < 1.15 && rField(p * 0.07) > uReveal; }
+`;
+const revealUniform = (which) => ({ uReveal: REVEAL[which] });
+
+function toonMaterial({ lit, shade, stripe = 0, stripeColor = PAL.inkt, side = THREE.FrontSide, fog = true, reveal = 'echt' }) {
   return new THREE.ShaderMaterial({
     side,
     uniforms: {
+      ...revealUniform(reveal),
       uLit: { value: hex(lit) },
       uShade: { value: hex(shade) },
       uStripe: { value: stripe },
@@ -71,7 +94,9 @@ function toonMaterial({ lit, shade, stripe = 0, stripeColor = PAL.inkt, side = T
       uniform vec3 uLit, uShade, uStripeColor, uLight; uniform float uStripe, uUseFog;
       varying vec3 vN; varying vec3 vW; varying vec3 vL;
       ${fogChunk}
+      ${revealChunk}
       void main() {
+        if (revealHidden(vW)) discard;
         vec3 n = normalize(vN);
         if (!gl_FrontFacing) n = -n;
         float l = dot(n, uLight);
@@ -89,13 +114,15 @@ function toonMaterial({ lit, shade, stripe = 0, stripeColor = PAL.inkt, side = T
 
 // Inverted hull: een iets opgeblazen kopie van de achterkant in inkt,
 // met een dikte die op het scherm constant blijft.
-function outlineMaterial(width = 0.0021) {
+function outlineMaterial(width = 0.0021, reveal = 'echt') {
   return new THREE.ShaderMaterial({
     side: THREE.BackSide,
-    uniforms: { uWidth: { value: width }, uInk: { value: hex(PAL.inkt) } },
+    uniforms: { uWidth: { value: width }, uInk: { value: hex(PAL.inkt) }, ...revealUniform(reveal) },
     vertexShader: /* glsl */ `
       uniform float uWidth;
+      varying vec3 vW;
       void main() {
+        vW = (modelMatrix * vec4(position, 1.0)).xyz;
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
         vec3 n = normalize(normalMatrix * normal);
         mv.xyz += n * uWidth * -mv.z;
@@ -103,40 +130,42 @@ function outlineMaterial(width = 0.0021) {
       }`,
     fragmentShader: /* glsl */ `
       uniform vec3 uInk;
-      void main() { gl_FragColor = vec4(uInk, 1.0); }`,
+      varying vec3 vW;
+      ${revealChunk}
+      void main() { if (revealHidden(vW)) discard; gl_FragColor = vec4(uInk, 1.0); }`,
   });
 }
 
-function waveMaterial(map) {
+// Vlak materiaal voor het Blender-model: kleur of patroon, geen licht.
+function flatMaterial({ map = null, color = 0xffffff, side = THREE.FrontSide, reveal = 'echt', offset = false }) {
   return new THREE.ShaderMaterial({
-    side: THREE.DoubleSide,
+    side,
+    polygonOffset: offset,
+    polygonOffsetFactor: offset ? 2 : 0,
+    polygonOffsetUnits: offset ? 4 : 0,
     uniforms: {
       uMap: { value: map },
-      uRepeat: { value: map.repeat.y },
-      uLight: { value: new THREE.Vector3(0.4, 0.8, 0.45).normalize() },
+      uUseMap: { value: map ? 1 : 0 },
+      uColor: { value: hex(color) },
+      ...revealUniform(reveal),
       ...fogUniforms(),
     },
     vertexShader: /* glsl */ `
-      varying vec2 vUv; varying vec3 vW; varying vec3 vN;
+      varying vec2 vUv; varying vec3 vW;
       void main() {
         vUv = uv;
         vec4 w = modelMatrix * vec4(position, 1.0);
         vW = w.xyz;
-        vN = normalize(mat3(modelMatrix) * normal);
         gl_Position = projectionMatrix * viewMatrix * w;
       }`,
     fragmentShader: /* glsl */ `
-      uniform sampler2D uMap; uniform float uRepeat; uniform vec3 uLight;
-      varying vec2 vUv; varying vec3 vW; varying vec3 vN;
+      uniform sampler2D uMap; uniform float uUseMap; uniform vec3 uColor;
+      varying vec2 vUv; varying vec3 vW;
       ${fogChunk}
+      ${revealChunk}
       void main() {
-        vec4 t = texture2D(uMap, vec2(vUv.x, vUv.y * uRepeat));
-        if (t.a < 0.5) discard;
-        vec3 n = normalize(vN);
-        if (!gl_FrontFacing) n = -n;
-        float l = dot(n, uLight);
-        // vlak gedrukt, met één schaduwtoon voor de vorm
-        vec3 col = t.rgb * mix(0.78, 1.0, smoothstep(-0.15, 0.05, l));
+        if (revealHidden(vW)) discard;
+        vec3 col = uUseMap > 0.5 ? texture2D(uMap, vUv).rgb : uColor;
         col = applyFog(col, distance(vW, cameraPosition));
         gl_FragColor = vec4(col, 1.0);
       }`,
@@ -158,6 +187,7 @@ function seaMaterial() {
   return new THREE.ShaderMaterial({
     uniforms: {
       uTime: { value: 0 },
+      ...revealUniform('kopie'),
       uDeep: { value: hex(PAL.zeeDiep) },
       uLightC: { value: hex(PAL.zeeLicht) },
       uFoam: { value: hex(PAL.creme) },
@@ -182,7 +212,9 @@ function seaMaterial() {
       varying float vH; varying vec3 vW;
       ${fogChunk}
       ${seaWaves}
+      ${revealChunk}
       void main() {
+        if (revealHidden(vW)) discard;
         float d = distance(vW, cameraPosition);
         float vH = waves(vW.xz, uTime);
         vec3 col = mix(uDeep, uLightC, smoothstep(0.05, 0.35, vH));
@@ -205,13 +237,15 @@ function skyMaterial() {
   return new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
-    uniforms: { uTop: { value: hex(PAL.luchtTop) }, uMid: { value: hex(PAL.lucht) }, uHor: { value: hex(PAL.horizon) } },
+    uniforms: { uTop: { value: hex(PAL.luchtTop) }, uMid: { value: hex(PAL.lucht) }, uHor: { value: hex(PAL.horizon) }, ...revealUniform('kopie') },
     vertexShader: /* glsl */ `
       varying vec3 vD;
       void main() { vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: /* glsl */ `
       uniform vec3 uTop, uMid, uHor; varying vec3 vD;
+      ${revealChunk}
       void main() {
+        if (revealHidden(vD * 40.0)) discard;
         float y = vD.y;
         vec3 col = mix(uHor, uMid, smoothstep(0.0, 0.12, y));
         col = mix(col, uTop, smoothstep(0.25, 0.9, y));
@@ -224,7 +258,7 @@ function starMaterial(dpr) {
   return new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
-    uniforms: { uTime: { value: 0 }, uDpr: { value: dpr }, uScale: { value: 1 } },
+    uniforms: { uTime: { value: 0 }, uDpr: { value: dpr }, uScale: { value: 1 }, uOpacity: { value: 1 } },
     vertexShader: /* glsl */ `
       attribute float aSize; attribute float aSeed; attribute vec3 aColor;
       uniform float uTime, uDpr, uScale;
@@ -238,6 +272,7 @@ function starMaterial(dpr) {
       }`,
     fragmentShader: /* glsl */ `
       varying vec3 vC; varying float vSeed; varying float vA;
+      uniform float uOpacity;
       void main() {
         vec2 p = gl_PointCoord - 0.5;
         float r = length(p);
@@ -250,7 +285,7 @@ function starMaterial(dpr) {
           a = 1.0 - smoothstep(0.38, 0.5, r);
         }
         if (a < 0.02) discard;
-        gl_FragColor = vec4(vC, a);
+        gl_FragColor = vec4(vC, a * uOpacity);
       }`,
   });
 }
@@ -258,9 +293,9 @@ function starMaterial(dpr) {
 function sunMaterial() {
   return new THREE.ShaderMaterial({
     depthWrite: false,
-    uniforms: { uC: { value: hex(PAL.rood) } },
-    vertexShader: /* glsl */ `void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
-    fragmentShader: /* glsl */ `uniform vec3 uC; void main(){ gl_FragColor = vec4(uC, 1.0); }`,
+    uniforms: { uC: { value: hex(PAL.rood) }, ...revealUniform('echt') },
+    vertexShader: /* glsl */ `varying vec3 vW; void main(){ vW = (modelMatrix * vec4(position,1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+    fragmentShader: /* glsl */ `uniform vec3 uC; varying vec3 vW; ${revealChunk} void main(){ if (revealHidden(vW * 0.25)) discard; gl_FragColor = vec4(uC, 1.0); }`,
   });
 }
 
@@ -271,6 +306,7 @@ function snowMaterial() {
       uShade: { value: hex(PAL.bergSchaduw) },
       uSnow: { value: hex(PAL.creme) },
       uTopY: { value: 1 },
+      ...revealUniform('echt'),
       uLight: { value: new THREE.Vector3(0.6, 0.6, 0.5).normalize() },
       ...fogUniforms(),
     },
@@ -281,7 +317,9 @@ function snowMaterial() {
       uniform vec3 uBody, uShade, uSnow, uLight; uniform float uTopY;
       varying vec3 vL; varying vec3 vW; varying vec3 vN;
       ${fogChunk}
+      ${revealChunk}
       void main(){
+        if (revealHidden(vW * 0.25)) discard;
         float ang = atan(vL.z, vL.x);
         float edge = uTopY * (0.62 + 0.08 * sin(ang * 9.0) + 0.05 * sin(ang * 23.0 + 1.3));
         vec3 col = mix(uShade, uBody, step(0.0, dot(normalize(vN), uLight)));
@@ -345,82 +383,6 @@ const postFrag = /* glsl */ `
 /* ------------------------------------------------------------------ */
 /* Geometrie                                                           */
 /* ------------------------------------------------------------------ */
-
-// Profielen van de golf, in (x, y). "rijzen" en "breken" worden gemengd.
-// De kuif hangt naar voren en de klauwen wijzen omlaag, zoals bij Hokusai.
-const CREST_RISE = [[-22, -0.8], [-15, 1.2], [-10, 3.6], [-6, 6.4], [-2.5, 8.6], [1, 9.6], [4, 9.4], [6, 8.4], [7, 7.2], [7.2, 6.2]];
-const CREST_BREAK = [[-22, -0.8], [-15, 1.5], [-10, 4.5], [-6, 8], [-2.5, 10.6], [1.5, 11.6], [5, 11], [7.6, 9.4], [8.8, 7.6], [8.9, 6.0]];
-// De holle voorkant: van de trog omhoog, onder de kuif door.
-const FACE_RISE = [[13, -0.8], [9, 0.2], [6, 1.3], [4.3, 3.1], [3.8, 5.2], [4.3, 6.9], [5.6, 8.0], [6.8, 8.2]];
-const FACE_BREAK = [[14, -0.8], [9.6, 0.2], [6.4, 1.5], [4.4, 3.5], [3.7, 5.8], [4.4, 7.8], [6.0, 9.0], [7.4, 9.1]];
-
-const Z0 = -44, Z1 = 34, ZC = -2, ZW = 22;
-const heightAt = (z) => 0.2 + 0.8 * Math.exp(-Math.pow((z - ZC) / ZW, 2));
-
-function lerpPts(a, b, t) {
-  return a.map((p, i) => new THREE.Vector2(p[0] + (b[i][0] - p[0]) * t, p[1] + (b[i][1] - p[1]) * t));
-}
-
-class WaveSheet {
-  constructor(rise, brk, material, nu, nz, lipWobble) {
-    this.rise = rise; this.brk = brk; this.nu = nu; this.nz = nz; this.lip = lipWobble;
-    const g = new THREE.BufferGeometry();
-    const count = (nu + 1) * (nz + 1);
-    this.pos = new Float32Array(count * 3);
-    const uv = new Float32Array(count * 2);
-    const idx = [];
-    for (let j = 0; j <= nz; j++) {
-      for (let i = 0; i <= nu; i++) {
-        const k = j * (nu + 1) + i;
-        uv[k * 2] = i / nu;
-        uv[k * 2 + 1] = j / nz;
-        if (i < nu && j < nz) {
-          const a = k, b = k + 1, c = k + nu + 1, d = k + nu + 2;
-          idx.push(a, c, b, b, c, d);
-        }
-      }
-    }
-    g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
-    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-    g.setIndex(idx);
-    this.geo = g;
-    this.mesh = new THREE.Mesh(g, material);
-    this.mesh.frustumCulled = false;
-    this.curve = new THREE.SplineCurve(lerpPts(rise, brk, 0));
-  }
-
-  update(breakT, time) {
-    this.curve.points = lerpPts(this.rise, this.brk, breakT);
-    this.curve.arcLengthDivisions = 240;
-    this.curve.updateArcLengths();
-    const pts = this.curve.getSpacedPoints(this.nu);
-    const { nu, nz, pos } = this;
-    for (let j = 0; j <= nz; j++) {
-      const z = Z0 + (Z1 - Z0) * (j / nz);
-      // hoogte langs de golf: hoog in het midden, aflopend naar de uiteinden
-      const s = heightAt(z);
-      const xo = -0.01 * (z - ZC) * (z - ZC) + Math.sin(z * 0.21 + time * 0.3) * 0.5;
-      for (let i = 0; i <= nu; i++) {
-        const p = pts[i];
-        const u = i / nu;
-        let x = p.x * s + xo;
-        let y = p.y * s;
-        if (this.lip && u > 0.7) {
-          const w = (u - 0.7) / 0.3;
-          const n = Math.sin(z * 0.9 + time * 0.8) * 0.5 + Math.sin(z * 2.3 - time * 1.3) * 0.25;
-          x += n * w * w * 0.9 * s;
-          y += Math.cos(z * 1.1 + time) * w * w * 0.35 * s;
-        }
-        const k = (j * (nu + 1) + i) * 3;
-        pos[k] = x;
-        pos[k + 1] = y < -0.8 ? -0.8 : y;
-        pos[k + 2] = z;
-      }
-    }
-    this.geo.attributes.position.needsUpdate = true;
-    this.geo.computeVertexNormals();
-  }
-}
 
 function inked(group, geo, mat, outline, { pos, rot, scale } = {}) {
   const m = new THREE.Mesh(geo, mat);
@@ -579,17 +541,17 @@ function makeBoat(mats) {
 export function createGolf(canvas, { small = false, reduced = false } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance' });
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // kleuren in de shaders zijn al sRGB
+  renderer.setClearColor(new THREE.Color().setHex(0xf3ead6, THREE.LinearSRGBColorSpace)); // papier
   const dpr = Math.min(window.devicePixelRatio || 1, small ? 1.75 : 2);
   renderer.setPixelRatio(dpr);
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(38, 1, 0.5, 700);
+  const camera = new THREE.PerspectiveCamera(34, 1, 0.5, 900);
 
-  // render target met diepte, voor de inktlijnen
+  // render target met diepte: inktlijnen langs dieptesprongen en papierkorrel
   const depthTex = new THREE.DepthTexture(1, 1);
   depthTex.type = THREE.UnsignedIntType;
   const rt = new THREE.WebGLRenderTarget(1, 1, { samples: small ? 2 : 4, depthTexture: depthTex, type: THREE.UnsignedByteType });
-
   const postScene = new THREE.Scene();
   const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const postMat = new THREE.ShaderMaterial({
@@ -600,7 +562,7 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
       uNear: { value: camera.near },
       uFar: { value: camera.far },
       uTime: { value: 0 },
-      uLine: { value: 1.3 * dpr },
+      uLine: { value: 1.1 * dpr },
       uFade: { value: 1 },
       uInk: { value: hex(PAL.inkt) },
       uPaper: { value: hex(0xf3ead6) },
@@ -614,19 +576,26 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
   tri.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
   postScene.add(new THREE.Mesh(tri, postMat));
 
-  // lucht
-  scene.add(new THREE.Mesh(new THREE.SphereGeometry(600, 32, 16), skyMaterial()));
+  // Alles zit in één wereld die bij de onthulling indraait en groeit.
+  // De buitenste groep volgt de muis.
+  const muis = new THREE.Group();
+  const wereld = new THREE.Group();
+  muis.add(wereld);
+  scene.add(muis);
 
-  // sterren: een volume, zodat ze verschuiven als de camera daalt
-  const starCount = small ? 900 : 1600;
+  // lucht
+  wereld.add(new THREE.Mesh(new THREE.SphereGeometry(700, 32, 16), skyMaterial()));
+
+  // sterren
+  const starCount = small ? 700 : 1300;
   const sp = new Float32Array(starCount * 3), ss = new Float32Array(starCount), sd = new Float32Array(starCount), sc = new Float32Array(starCount * 3);
   const gold = hex(PAL.goud), creme = hex(PAL.creme);
   let seed = 3;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   for (let i = 0; i < starCount; i++) {
-    sp[i * 3] = -160 + rnd() * 320;
-    sp[i * 3 + 1] = 10 + Math.pow(rnd(), 0.8) * 110;
-    sp[i * 3 + 2] = -260 + rnd() * 250;
+    sp[i * 3] = -200 + rnd() * 400;
+    sp[i * 3 + 1] = 14 + Math.pow(rnd(), 0.8) * 130;
+    sp[i * 3 + 2] = -320 + rnd() * 300;
     ss[i] = 3 + Math.pow(rnd(), 3) * 9;
     sd[i] = rnd();
     const c = rnd() < 0.82 ? gold : creme;
@@ -640,46 +609,15 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
   const starMat = starMaterial(dpr);
   const stars = new THREE.Points(starGeo, starMat);
   stars.frustumCulled = false;
-  scene.add(stars);
-
-  // nevel van goud boven de golf, zoals in de prent
-  const sprayCount = small ? 260 : 480;
-  const pp = new Float32Array(sprayCount * 3), ps = new Float32Array(sprayCount), pd = new Float32Array(sprayCount), pc = new Float32Array(sprayCount * 3);
-  for (let i = 0; i < sprayCount; i++) {
-    const t = rnd();
-    const z = -26 + rnd() * 30;
-    const s = heightAt(z);
-    pp[i * 3] = (7 + t * 16 + (rnd() - 0.5) * 4) * (0.6 + s * 0.4) - 0.01 * (z - ZC) * (z - ZC);
-    pp[i * 3 + 1] = (11.5 - t * 6 + (rnd() - 0.5) * 4 * (1 - t * 0.5)) * s + 1;
-    pp[i * 3 + 2] = z;
-    ps[i] = 2 + Math.pow(rnd(), 2) * 5;
-    pd[i] = rnd() * 0.9;
-    const c = rnd() < 0.9 ? gold : creme;
-    pc[i * 3] = c.x; pc[i * 3 + 1] = c.y; pc[i * 3 + 2] = c.z;
-  }
-  const sprayGeo = new THREE.BufferGeometry();
-  sprayGeo.setAttribute('position', new THREE.BufferAttribute(pp, 3));
-  sprayGeo.setAttribute('aSize', new THREE.BufferAttribute(ps, 1));
-  sprayGeo.setAttribute('aSeed', new THREE.BufferAttribute(pd, 1));
-  sprayGeo.setAttribute('aColor', new THREE.BufferAttribute(pc, 3));
-  const spray = new THREE.Points(sprayGeo, starMat);
-  spray.frustumCulled = false;
-  scene.add(spray);
+  wereld.add(stars);
 
   // zee
   const seaMat = seaMaterial();
   const seg = small ? 160 : 240;
-  const sea = new THREE.Mesh(new THREE.PlaneGeometry(900, 900, seg, seg), seaMat);
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(1000, 1000, seg, seg), seaMat);
   sea.rotation.x = -Math.PI / 2;
-  sea.position.set(0, -0.2, -300);
-  scene.add(sea);
-
-  // golf
-  const crestTex = waveCrestTexture(small);
-  const faceTex = waveFaceTexture(small);
-  const crest = new WaveSheet(CREST_RISE, CREST_BREAK, waveMaterial(crestTex), small ? 110 : 160, small ? 60 : 90, true);
-  const face = new WaveSheet(FACE_RISE, FACE_BREAK, waveMaterial(faceTex), small ? 40 : 60, small ? 60 : 90, false);
-  scene.add(crest.mesh, face.mesh);
+  sea.position.set(0, -0.35, -300);
+  wereld.add(sea);
 
   // berg en zon, klein en stil in de verte
   const mountain = new THREE.Group();
@@ -688,12 +626,12 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
   const mMat = snowMaterial();
   mMat.uniforms.uTopY.value = 16;
   inked(mountain, mGeo, mMat, null);
-  mountain.position.set(-27, -1, -240);
-  mountain.scale.set(1, 1, 0.6);
-  scene.add(mountain);
-  const sun = new THREE.Mesh(new THREE.CircleGeometry(8.5, 64), sunMaterial());
-  sun.position.set(-17, 17, -330);
-  scene.add(sun);
+  mountain.position.set(-56, -1, -196);
+  mountain.scale.set(0.62, 0.62, 0.4);
+  wereld.add(mountain);
+  const sun = new THREE.Mesh(new THREE.CircleGeometry(6.2, 64), sunMaterial());
+  sun.position.set(-64, 15, -280);
+  wereld.add(sun);
 
   // boot met bemanning
   const outline = outlineMaterial();
@@ -702,7 +640,6 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
     visor: toonMaterial({ lit: 0x0b1222, shade: 0x05080f }),
     patch: toonMaterial({ lit: PAL.rood, shade: 0xb83b36 }),
     wood: toonMaterial({ lit: PAL.hout, shade: 0x70401f, stripe: 7, side: THREE.DoubleSide }),
-    woodIn: toonMaterial({ lit: 0x6f3d22, shade: PAL.houtDonker, stripe: 7, side: THREE.BackSide }),
     rim: toonMaterial({ lit: 0x9b5a32, shade: PAL.houtDonker }),
     oar: toonMaterial({ lit: 0xa8683b, shade: PAL.houtDonker }),
     outline,
@@ -712,9 +649,9 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
   const crew = [];
   const oarGeo = new THREE.CylinderGeometry(0.035, 0.035, 1, 6);
   oarGeo.translate(0, 0.5, 0);
-  oarGeo.rotateX(Math.PI / 2); // langs +z, van 0 tot 1
+  oarGeo.rotateX(Math.PI / 2);
   const bladeGeo = new THREE.BoxGeometry(0.06, 0.26, 0.7);
-  for (let k = 0; k < 5; k++) {
+  for (let k = 0; k < 5; k++) { // precies vijf
     const a = makeAstronaut(mats);
     a.root.position.set(-2.75 + k * 1.3, 0.38, 0);
     a.root.scale.setScalar(1.05);
@@ -725,54 +662,71 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
     boat.add(oar);
     crew.push({ ...a, oar, blade, pivot: new THREE.Vector3(-2.75 + k * 1.3 - 0.25, 0.8, 0.95) });
   }
-  boat.position.set(14, 0.1, 13);
-  boat.rotation.y = 0.1;
-  boat.scale.setScalar(1.25);
-  scene.add(boat);
+  boat.rotation.y = 0.12;
+  boat.scale.setScalar(1.3);
+  wereld.add(boat);
 
-  /* ---------------- camera ---------------- */
-  const state = { intro: reduced ? 1 : 0, scroll: 0, time: 0, aspect: 1 };
-  const tmp = { pos: new THREE.Vector3(), look: new THREE.Vector3() };
-  const lerp = (a, b, t) => a + (b - a) * t;
-  const ease = (t) => 1 - Math.pow(1 - t, 3);
-  const easeIO = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-
-  function shots() {
-    const portrait = state.aspect < 0.9;
-    if (portrait) {
-      return {
-        fov: 56,
-        start: { pos: [14, 66, 44], look: [8, 74, -60] },
-        rest: { pos: [21, 2.6, 44], look: [8.5, 7.6, -2] },
-        end: { pos: [20, 1.8, 34], look: [8, 8.8, -2] },
-      };
-    }
-    return {
-      fov: 34,
-      start: { pos: [22, 62, 50], look: [12, 68, -60] },
-      rest: { pos: [27, 3, 40], look: [7.5, 6.8, -2] },
-      end: { pos: [25, 2, 30], look: [7, 8, -2] },
-    };
+  // de effen blauwe kopie van golf en boot (verschijnt eerst)
+  const kopieMat = flatMaterial({ color: 0x14285a, side: THREE.FrontSide, reveal: 'kopie', offset: true }); // voorkant: de contourschil (naar binnen gekeerd) blijft zo onzichtbaar
+  const kopie = new THREE.Group();
+  wereld.add(kopie);
+  function maakKopie(obj) {
+    const c = obj.clone(true);
+    c.traverse((o) => { if (o.isMesh) o.material = kopieMat; });
+    kopie.add(c);
   }
 
+  // golf uit Blender
+  const draco = new DRACOLoader();
+  draco.setDecoderPath('/draco/');
+  const loader = new GLTFLoader();
+  loader.setDRACOLoader(draco);
+  const ready = new Promise((resolve) => {
+    loader.load('/models/golf.glb', (gltf) => {
+      const golf = gltf.scene;
+      golf.traverse((o) => {
+        if (!o.isMesh) return;
+        const conv = (m) => (m.name === 'Inkt'
+          ? flatMaterial({ color: PAL.inkt })
+          : flatMaterial({ map: m.map || null, color: m.map ? 0xffffff : (m.name === 'Schuim' ? PAL.creme : 0x1d3c78) }));
+        o.material = Array.isArray(o.material) ? o.material.map(conv) : conv(o.material);
+        if (o.material.map) o.material.map.colorSpace = THREE.NoColorSpace;
+      });
+      // patronen in de kleurruimte waarin ze zijn getekend
+      golf.traverse((o) => {
+        if (!o.isMesh) return;
+        (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => {
+          const t = m.uniforms.uMap.value;
+          if (t) { t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; t.needsUpdate = true; }
+        });
+      });
+      wereld.add(golf);
+      maakKopie(golf);
+      maakKopie(boat);
+      resolve();
+    }, undefined, (err) => { console.warn('golf niet geladen', err); resolve(); });
+  });
+
+  /* ---------------- camera ---------------- */
+  // De camera staat stil. Alleen de wereld beweegt (onthulling, scrollen, muis).
+  const state = {
+    time: 0, aspect: 1, scroll: 0,
+    draai: reduced ? 0 : Math.PI * 0.5, // indraaien bij de onthulling
+    schaal: reduced ? 1 : 0.7,
+    sterren: reduced ? 1 : 0,
+    mx: 0, my: 0,
+  };
+  if (!reduced) { REVEAL.echt.value = -1; REVEAL.kopie.value = -1; }
+
+  function shot() {
+    if (state.aspect < 0.9) return { fov: 54, pos: [37, 3.0, 48], look: [17.5, 12.5, 4] };
+    return { fov: 32, pos: [44, 4.2, 44], look: [10, 7.4, 0] };
+  }
   function placeCamera() {
-    const s = shots();
-    const a = easeIO(state.intro);
-    const b = ease(state.scroll);
-    for (let i = 0; i < 3; i++) {
-      const p = lerp(s.start.pos[i], s.rest.pos[i], a);
-      const l = lerp(s.start.look[i], s.rest.look[i], i === 1 ? Math.pow(a, 0.7) : a);
-      tmp.pos.setComponent(i, lerp(p, s.end.pos[i], b));
-      tmp.look.setComponent(i, lerp(l, s.end.look[i], b));
-    }
-    // zachte deining van de camera, alsof je zelf op het water ligt
-    if (!reduced) {
-      tmp.pos.y += Math.sin(state.time * 0.7) * 0.12 * a;
-      tmp.look.y += Math.sin(state.time * 0.55 + 1) * 0.1 * a;
-    }
+    const s = shot();
     camera.fov = s.fov;
-    camera.position.copy(tmp.pos);
-    camera.lookAt(tmp.look);
+    camera.position.set(...s.pos);
+    camera.lookAt(...s.look);
     camera.updateProjectionMatrix();
   }
 
@@ -785,56 +739,59 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
     rt.setSize(Math.floor(w * dpr), Math.floor(h * dpr));
     postMat.uniforms.uRes.value.set(w * dpr, h * dpr);
     starMat.uniforms.uScale.value = Math.min(1.4, Math.max(0.7, h / 900));
+    placeCamera();
     render(0);
   }
 
-  const pivotW = new THREE.Vector3(), handW = new THREE.Vector3();
+  const pivotW = new THREE.Vector3(), handW = new THREE.Vector3(), dirW = new THREE.Vector3(), zAs = new THREE.Vector3(0, 0, 1);
   function animateCrew(t) {
-    const cycle = reduced ? 0.4 : t * 2.1;
-    crew.forEach((c, k) => {
-      const ph = cycle; // de bemanning roeit in maat
-      const lean = Math.sin(ph) * 0.32 - 0.05;
-      c.upper.rotation.z = lean;
+    const ph = reduced ? 0.4 : t * 2.1; // de bemanning roeit in maat
+    crew.forEach((c) => {
+      c.upper.rotation.z = Math.sin(ph) * 0.32 - 0.05;
       c.upper.updateMatrixWorld(true);
-      // riem: van de handgreep, door de dol, het water in
       handW.copy(c.handLocal);
       c.upper.localToWorld(handW);
       boat.worldToLocal(handW);
       pivotW.copy(c.pivot);
       pivotW.y += Math.max(0, Math.cos(ph)) * 0.1;
-      pivotW.x += Math.sin(ph) * 0.18; // blad tilt bij de terugslag
-      const dir = new THREE.Vector3().subVectors(pivotW, handW).normalize();
+      pivotW.x += Math.sin(ph) * 0.18;
+      dirW.subVectors(pivotW, handW).normalize();
       c.oar.position.copy(handW);
-      c.oar.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir);
+      c.oar.quaternion.setFromUnitVectors(zAs, dirW);
       c.oar.scale.set(1, 1, 3.4);
       c.blade.scale.set(1, 1, 1 / 3.4);
       c.blade.position.set(0, 0, 0.92);
     });
   }
 
-  let lastBreak = -1;
+  // Waar de wereld draait: rond de golf, niet rond de oorsprong van de zee.
+  const spil = new THREE.Vector3(10, 0, 0);
   function render(dt) {
     state.time += dt;
     const t = state.time;
     seaMat.uniforms.uTime.value = t;
     starMat.uniforms.uTime.value = t;
+    starMat.uniforms.uOpacity.value = state.sterren;
     postMat.uniforms.uTime.value = reduced ? 0 : t;
 
-    // de golf rijst tijdens de daling en breekt verder bij het scrollen
-    const br = Math.min(1, 0.35 + 0.35 * easeIO(state.intro) + 0.3 * state.scroll);
-    if (!reduced || Math.abs(br - lastBreak) > 1e-4) {
-      crest.update(br, reduced ? 0 : t);
-      face.update(br, reduced ? 0 : t);
-      lastBreak = br;
-    }
+    // onthulling: draaien en groeien rond de golf; scrollen: rustig wegdrijven
+    const sc = state.scroll;
+    wereld.position.set(spil.x, spil.y, spil.z);
+    wereld.rotation.set(sc * Math.PI * 0.06, state.draai - sc * Math.PI * 0.06, 0);
+    wereld.scale.setScalar(state.schaal * (1 + 0.1 * sc));
+    wereld.updateMatrix();
+    wereld.position.add(new THREE.Vector3(-spil.x, -spil.y, -spil.z).applyEuler(wereld.rotation).multiplyScalar(wereld.scale.x));
+    wereld.position.y += sc * 7;
 
-    boat.position.y = 0.15 + (reduced ? 0 : Math.sin(t * 1.2) * 0.12);
+    // muis: de scène kantelt een fractie mee, traag
+    muis.rotation.y += (state.mx * 0.05 - muis.rotation.y) * Math.min(1, dt * 1.2);
+    muis.rotation.x += (state.my * 0.03 - muis.rotation.x) * Math.min(1, dt * 1.2);
+
+    boat.position.set(23.5, 0.15 + (reduced ? 0 : Math.sin(t * 1.2) * 0.12), 9);
     boat.rotation.z = reduced ? 0 : Math.sin(t * 0.9) * 0.025;
     boat.rotation.x = reduced ? 0 : Math.sin(t * 1.1 + 1) * 0.02;
     animateCrew(t);
-
     sun.lookAt(camera.position);
-    placeCamera();
 
     renderer.setRenderTarget(rt);
     renderer.render(scene, camera);
@@ -846,9 +803,10 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
 
   return {
     state,
+    ready,
     render,
     resize,
-    setFade(v) { postMat.uniforms.uFade.value = v; },
+    verwijderKopie() { kopie.removeFromParent(); },
     dispose() { renderer.dispose(); rt.dispose(); },
   };
 }

@@ -3,19 +3,20 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText } from 'gsap/SplitText';
 import Lenis from 'lenis';
-import { createGolf } from './golf.js';
+import { createGolf, REVEAL } from './golf.js';
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
 
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const small = window.matchMedia('(max-width: 760px), (pointer: coarse)').matches;
 const $ = (s) => document.querySelector(s);
+const params = new URLSearchParams(location.search);
 
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 window.scrollTo(0, 0);
 
 /* ---------- smooth scroll ---------- */
-const lenis = new Lenis({ duration: 1.25, smoothWheel: !reduced, wheelMultiplier: 0.9 });
+const lenis = new Lenis({ smoothWheel: !reduced });
 lenis.stop();
 lenis.on('scroll', ScrollTrigger.update);
 gsap.ticker.add((t) => lenis.raf(t * 1000));
@@ -26,178 +27,127 @@ let golf = null;
 try {
   golf = createGolf($('#golf'), { small, reduced });
 } catch (err) {
-  // zonder WebGL blijft de pagina leesbaar; de opening wordt dan effen blauw
   console.warn('WebGL niet beschikbaar', err);
 }
-let golfVisible = true;
+let renderen = true;
 gsap.ticker.add((time, deltaMs) => {
-  if (!golf || !golfVisible) return;
-  golf.render(Math.min(deltaMs, 50) / 1000);
+  if (golf && renderen) golf.render(Math.min(deltaMs, 50) / 1000);
 });
 window.addEventListener('resize', () => golf && golf.resize());
+window.addEventListener('pointermove', (e) => {
+  if (!golf || reduced) return;
+  golf.state.mx = (e.clientX / innerWidth) * 2 - 1;
+  golf.state.my = (e.clientY / innerHeight) * 2 - 1;
+});
 
-/* ---------- veeg: drie blauwe golfbanden ---------- */
-const sweepPaths = [...document.querySelectorAll('#sweep path')];
-function band(top, phase, amp, curl) {
-  // bovenrand als golf met een overhellende kam; onderrand ver eronder
-  let d = `M -5 ${top + 140} L -5 ${top}`;
-  for (let x = -5; x <= 105; x += 5) {
-    const y = top + Math.sin(x * 0.09 + phase) * amp - Math.max(0, Math.sin(x * 0.045 + phase * 0.7)) * curl;
-    d += ` L ${x} ${y.toFixed(2)}`;
-  }
-  return d + ` L 105 ${top + 140} Z`;
-}
-const sweep = { a: 120, b: 135, c: 150, ph: 0 };
-function drawSweep() {
-  sweepPaths[0].setAttribute('d', band(sweep.a, sweep.ph, 3, 9));
-  sweepPaths[1].setAttribute('d', band(sweep.b, sweep.ph + 1.7, 4, 7));
-  sweepPaths[2].setAttribute('d', band(sweep.c, sweep.ph + 3.1, 3, 6));
-}
-drawSweep();
+/* ---------- titel: diagonaal masker ---------- */
+const masker = (el, a, b) => el.style.setProperty('--mask', `linear-gradient(-15deg, transparent ${a}%, black ${b}%)`);
+const kicker = $('.opening__kicker');
+const h1 = $('.opening__h1');
 
-/* ---------- titel ---------- */
-const words = gsap.utils.toArray('.opening__h1 .w');
-gsap.set(words, { opacity: 0, y: 14, letterSpacing: '0.7em' });
-
-function showTitle(instant) {
-  const tl = gsap.timeline();
-  const d = instant ? 0 : 1;
-  tl.to('.opening__kicker', { opacity: 0.85, duration: 0.9 * d, ease: 'power2.out' })
-    .to(words, { opacity: 1, y: 0, letterSpacing: '0.42em', duration: 1.6 * d, ease: 'expo.out', stagger: 0.12 * d }, `<${0.25 * d}`)
-    .to(['.frame', '.hint'], { opacity: 1, duration: 0.8 * d }, `<${0.5 * d}`);
-  return tl;
-}
-
-/* ---------- start ---------- */
-function enter() {
-  $('#enter').disabled = true;
-  if (reduced) {
-    $('#intro').remove();
-    $('#sweep').remove();
-    document.body.classList.remove('is-locked');
-    showTitle(true);
-    lenis.start();
-    setupScroll();
-    return;
-  }
-  const tl = gsap.timeline();
-  tl.set('#sweep', { visibility: 'visible' })
-    .to('.intro__in', { opacity: 0, y: -10, duration: 0.5, ease: 'power2.in' }, 0)
-    .to(sweep, { a: -150, duration: 2.0, ease: 'power3.inOut', onUpdate: drawSweep }, 0.1)
-    .to(sweep, { b: -150, duration: 2.1, ease: 'power3.inOut' }, 0.26)
-    .to(sweep, { c: -150, duration: 2.2, ease: 'power3.inOut' }, 0.42)
-    .to(sweep, { ph: 4, duration: 2.6, ease: 'none' }, 0.1)
-    // het papier verdwijnt pas als de banden het scherm bedekken
-    .add(() => { $('#intro').style.visibility = 'hidden'; }, 1.05);
-
-  // de daling: van tussen de sterren naar het water
+/* ---------- intro ---------- */
+// Opbouw zoals gemeten in de referentie: alles op 0,75x snelheid.
+// Startscherm weg (0,6 s) -> onthulling (6 s) -> titel via masker vanaf 25%.
+function intro() {
+  $('#enter').style.pointerEvents = 'none';
+  const tl = gsap.timeline({ defaults: { ease: 'expo.out' } }).timeScale(0.75);
+  tl.to('#intro', {
+    autoAlpha: 0, scale: 1.1, duration: 0.6, ease: 'power2.inOut',
+    onComplete: () => $('#intro').remove(),
+  });
+  const r = gsap.timeline({ defaults: { duration: 6, ease: 'power4.out' } });
   if (golf) {
-    golf.state.intro = 0;
-    tl.to(golf.state, { intro: 1, duration: 4.6, ease: 'none' }, 0.85);
+    r.fromTo(REVEAL.kopie, { value: -0.85 }, { value: 1.2 }, 0)
+      .fromTo(REVEAL.echt, { value: -0.85 }, { value: 1.2, onComplete: () => golf.verwijderKopie() }, 0.3)
+      .fromTo(golf.state, { draai: Math.PI * 0.5 }, { draai: 0, duration: 3 }, 0)
+      .fromTo(golf.state, { schaal: 0.7 }, { schaal: 1, duration: 3, ease: 'power4.inOut' }, 0)
+      .fromTo(golf.state, { sterren: 0 }, { sterren: 1, duration: 3, ease: 'power4.inOut' }, 1.2);
   }
-  tl.add(() => {
-    $('#intro').remove();
-    $('#sweep').remove();
-  }, 2.4)
-    .add(showTitle(false), 4.4)
+  tl.add(r);
+  // titel: masker over 6 s, kopje over 3 s; vaste elementen faden in
+  const m = { a: 100, b: 150 };
+  const mk = { a: 100, b: 150 };
+  tl.to(m, { a: 0, b: 0, duration: 6, ease: 'power3.out', onUpdate: () => masker(h1, m.a, m.b) }, '<25%')
+    .to(mk, { a: -50, b: 0, duration: 3, ease: 'sine.out', onUpdate: () => masker(kicker, mk.a, mk.b) }, '<')
+    .to(['.frame', '.hint', '.momenten'], { opacity: 1, duration: 1.2, ease: 'sine.out' }, '<30%')
     .add(() => {
       document.body.classList.remove('is-locked');
       lenis.start();
-      setupScroll();
-    }, 4.9);
+    }, '<');
+  setupScroll();
 }
-$('#enter').addEventListener('click', enter, { once: true });
 
-// ?direct slaat het startscherm over (handig bij het nakijken)
-const params = new URLSearchParams(location.search);
-if (params.has('direct')) {
-  $('#intro').remove(); $('#sweep').remove();
-  if (golf) golf.state.intro = 1;
+function zonderIntro() {
+  $('#intro').remove();
+  masker(h1, 0, 0);
+  masker(kicker, -50, 0);
+  gsap.set(['.frame', '.hint', '.momenten'], { opacity: 1 });
+  REVEAL.echt.value = 2;
+  REVEAL.kopie.value = 2;
+  if (golf) { golf.verwijderKopie(); Object.assign(golf.state, { draai: 0, schaal: 1, sterren: 1 }); }
   document.body.classList.remove('is-locked');
-  showTitle(true); lenis.start(); setupScroll();
-  if (params.has('scroll') && golf) golf.state.scroll = +params.get('scroll');
+  lenis.start();
+  setupScroll();
 }
 
-/* ---------- scrollen ---------- */
-let scrollReady = false;
+const klaar = golf ? golf.ready : Promise.resolve();
+klaar.then(() => {
+  const knop = $('#enter');
+  knop.disabled = false;
+  if (reduced || params.has('direct')) { zonderIntro(); return; }
+  knop.addEventListener('click', intro, { once: true });
+  knop.focus({ preventScroll: true });
+});
+
+/* ---------- scrollen (niets wordt vastgezet) ---------- */
+let scrollKlaar = false;
 function setupScroll() {
-  if (scrollReady) return;
-  scrollReady = true;
+  if (scrollKlaar) return;
+  scrollKlaar = true;
 
-  // 1. de opening blijft even staan; camera schuift naar de boot,
-  //    de golf breekt verder en de titel trekt weg
-  const pinLen = small ? '+=70%' : '+=90%';
-  ScrollTrigger.create({
-    trigger: '#opening',
-    start: 'top top',
-    end: pinLen,
-    pin: '#stage',
-    pinSpacing: true,
-    scrub: reduced ? false : 1,
-    onUpdate: (self) => { if (golf && !reduced) golf.state.scroll = self.progress; },
-  });
+  // 1. opening: de wereld drijft omhoog en kantelt; de titel zakt en vervaagt
   if (!reduced) {
-    gsap.timeline({ scrollTrigger: { trigger: '#opening', start: 'top top', end: pinLen, scrub: 1 } })
-      .to('#title', { y: -40, opacity: 0, ease: 'power1.in' }, 0)
+    const tl = gsap.timeline({ paused: true, defaults: { duration: 1, ease: 'none' } })
+      .to('#titelblok', { y: '80svh', opacity: 0, duration: 0.85 }, 0)
       .to('.hint', { opacity: 0, duration: 0.2 }, 0);
-  }
-  // scroll-aanwijzing alleen boven de opening
-  ScrollTrigger.create({
-    trigger: '#opening', start: 'top top', end: 'bottom 60%',
-    onLeave: () => gsap.to('.hint', { opacity: 0, duration: 0.3 }),
-    onEnterBack: () => gsap.to('.hint', { opacity: 1, duration: 0.3 }),
-  });
-  // render alleen als de opening in beeld is
-  ScrollTrigger.create({
-    trigger: '#opening',
-    start: 'top bottom',
-    end: 'bottom top',
-    endTrigger: '#opening',
-    onToggle: (self) => { golfVisible = self.isActive; },
-  });
-
-  // 2. tekstkaart: regels schuiven één voor één omhoog
-  const split = SplitText.create('#quote', { type: 'lines', linesClass: 'line', mask: 'lines' });
-  if (!reduced) {
-    gsap.set(split.lines, { yPercent: 105 });
-    gsap.set(['.card__num', '.card__kicker'], { opacity: 0, y: 12 });
-    gsap.timeline({ scrollTrigger: { trigger: '.card', start: 'top 62%' } })
-      .to('.card__num', { opacity: 0.8, y: 0, duration: 0.9, ease: 'power3.out' })
-      .to('.card__kicker', { opacity: 1, y: 0, duration: 0.9, ease: 'power3.out' }, '<0.12')
-      .to(split.lines, { yPercent: 0, duration: 1.3, ease: 'expo.out', stagger: 0.11 }, '<0.15');
-  }
-
-  // 3. boog: komt als koepel omhoog en vlakt af tot een blauw vlak
-  const fill = $('#archFill'), line = $('#archLine'), ball = $('#archBall');
-  const arch = { q: reduced ? 1 : 0 };
-  const drawArch = () => {
-    const H = 400;
-    const side = H * (1 - arch.q) * 0.96 + 2;
-    const ry = Math.max(0.01, side);
-    fill.setAttribute('d', `M0,${H + 2} L0,${side} A500,${ry} 0 0 1 1000,${side} L1000,${H + 2} Z`);
-    const off = 16;
-    line.setAttribute('d', `M-40,${side - off + 30} L0,${side - off} A500,${ry} 0 0 1 1000,${side - off} L1040,${side - off + 30}`);
-    // bolletje op de top van de boog
-    const svgH = fill.ownerSVGElement.getBoundingClientRect().height;
-    ball.style.transform = `translateY(${-22 - (off / 400) * svgH * 0.5}px)`;
-    line.style.opacity = String(0.55 * (1 - arch.q * 0.8));
-  };
-  drawArch();
-  if (!reduced) {
-    gsap.to(arch, {
-      q: 1, ease: 'none', onUpdate: drawArch,
-      scrollTrigger: { trigger: '#arch', start: 'top 95%', end: 'top 5%', scrub: 1 },
-    });
-    gsap.from('#archBall', {
-      scale: 0, duration: 0.9, ease: 'back.out(2)',
-      scrollTrigger: { trigger: '#arch', start: 'top 90%' },
+    ScrollTrigger.create({
+      trigger: '#opening', start: 'top top', end: 'bottom top', scrub: true,
+      onUpdate: (self) => { if (golf) golf.state.scroll = self.progress; tl.progress(self.progress); },
     });
   }
-  window.addEventListener('resize', drawArch);
-  ScrollTrigger.refresh();
+  // het canvas hoeft niet te renderen als de kaart het helemaal bedekt
+  ScrollTrigger.create({
+    trigger: '#kaart', start: 'top top', end: 'max',
+    onToggle: (self) => { renderen = !self.isActive; },
+  });
+
+  // 2. kaart: cirkel tekent zichzelf terwijl hij ronddraait; tekst per letter
+  const lijn = $('.index__lijn');
+  const omtrek = 2 * Math.PI * 28;
+  lijn.style.strokeDasharray = omtrek;
+  const split = SplitText.create('#citaat', { type: 'words, chars', wordsClass: 'w' });
+  if (reduced) return;
+  gsap.set(lijn, { strokeDashoffset: omtrek });
+  gsap.set('.index__nr', { opacity: 0 });
+  gsap.set(split.chars, { opacity: 0 });
+  gsap.set('.kaart__kicker', { opacity: 0 });
+  gsap.timeline({ scrollTrigger: { trigger: '.index', start: 'top 80%' } })
+    .to(lijn, { strokeDashoffset: 0, duration: 2, ease: 'power3.inOut' }, 0)
+    .from('.index__svg', { rotation: -360, duration: 2, ease: 'power3.inOut', transformOrigin: '50% 50%' }, 0)
+    .to('.index__nr', { opacity: 1, duration: 0.8 }, 1)
+    .to('.kaart__kicker', { opacity: 1, duration: 1.2, ease: 'sine.out' }, 0.6);
+  gsap.to(split.chars, {
+    opacity: 1, duration: 2, ease: 'power1.out', stagger: 0.02,
+    scrollTrigger: { trigger: '#citaat', start: 'top 80%' },
+  });
+
+  // 3. blauw: het bolletje springt op, de waaierlijnen tekenen zich vanuit het bolletje
+  gsap.from('.bol', { scale: 0, duration: 2, ease: 'expo.out', scrollTrigger: { trigger: '.blauw', start: 'top 95%' } });
+  const paden = gsap.utils.toArray('.waaier path');
+  paden.forEach((p) => { const l = p.getTotalLength(); p.style.strokeDasharray = l; p.style.strokeDashoffset = l; });
+  gsap.to(paden, { strokeDashoffset: 0, duration: 2.4, ease: 'power3.inOut', stagger: 0.12, scrollTrigger: { trigger: '.blauw', start: 'top 70%' } });
 }
 
-// Toegankelijk: Enter of spatie op de knop werkt al; Escape slaat over
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && $('#intro')) $('#enter').click();
+  if (e.key === 'Escape' && $('#intro') && !$('#enter').disabled) $('#enter').click();
 });
