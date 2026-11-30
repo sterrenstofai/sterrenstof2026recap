@@ -21,7 +21,7 @@ import bmesh
 from mathutils import Vector
 
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
-PATROON = argv[0] if len(argv) > 0 else 'golf-patroon.png'
+PATROON = argv[0] if len(argv) > 0 else 'golf-patroon.jpg'
 UIT = argv[1] if len(argv) > 1 else 'golf.glb'
 
 random.seed(11)
@@ -157,7 +157,9 @@ def bouw_golf(naam, y0, y1, n_y, schaal=1.0, x0=0.0, y_mid=YC, y_breed=YW, y_voo
             a, b = rings[j][i], rings[j][(i + 1) % n]
             c, d = rings[j + 1][(i + 1) % n], rings[j + 1][i]
             f = bm.faces.new((a, b, c, d))
-            v0, v1 = j / n_y * 3.0, (j + 1) / n_y * 3.0
+            # zelfde schaal als in de breedte: de atlas is 2:1, u loopt over de hele omtrek
+            v_schaal = (y1 - y0) / (OMTREK * schaal / 2.0)
+            v0, v1 = j / n_y * v_schaal, (j + 1) / n_y * v_schaal
             u0, u1 = U[i], (U[(i + 1) % n] if i + 1 < n else 1.0)
             for loop, uv in zip(f.loops, [(u0, v0), (u1, v0), (u1, v1), (u0, v1)]):
                 loop[uv_laag].uv = uv
