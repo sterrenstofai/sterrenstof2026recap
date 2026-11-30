@@ -116,11 +116,13 @@ function setupScroll() {
     });
   }
   // welke scène het canvas toont: de opening, de tunnel, of niets (als een sectie het bedekt)
-  const zicht = { opening: true, reis: false, slo: false, ss: false };
+  const zicht = { opening: true, reis: false, slo: false, ss: false, ex: false };
   const kies = () => {
-    renderen = zicht.opening || zicht.reis || zicht.slo || zicht.ss;
-    if (golf) golf.state.scene = zicht.ss ? 'abri' : zicht.slo ? 'zuilen' : zicht.reis ? 'tunnel' : 'opening';
+    renderen = zicht.opening || zicht.reis || zicht.slo || zicht.ss || zicht.ex;
+    if (golf) golf.state.scene = zicht.ex ? 'skelet' : zicht.ss ? 'abri' : zicht.slo ? 'zuilen' : zicht.reis ? 'tunnel' : 'opening';
   };
+  ScrollTrigger.create({ trigger: '#explorius', start: 'top bottom', end: 'bottom top', onToggle: (self) => { zicht.ex = self.isActive; kies(); } });
+  setupExplorius();
   ScrollTrigger.create({ trigger: '#sheltersuit', start: 'top bottom', end: 'bottom top', onToggle: (self) => { zicht.ss = self.isActive; kies(); } });
   setupSheltersuit();
   ScrollTrigger.create({ trigger: '#slo', start: 'top bottom', end: 'bottom top', onToggle: (self) => { zicht.slo = self.isActive; kies(); } });
@@ -362,11 +364,30 @@ function setupSheltersuit() {
   werkOpent('#ss-werk');
 }
 
+/* ---------- 06 · Explorius ---------- */
+function setupExplorius() {
+  const k = golf && golf.skelet;
+  if (reduced || !k) {
+    if (k) { REVEAL.skeletEcht.value = 2; REVEAL.skeletKopie.value = 2; Object.assign(k, { draai: 0, schaal: 1, bouw: 1 }); }
+  } else {
+    // vloerplaat verschijnt zoals de andere scènes; daarna bouwt het skelet zich op
+    const tl = gsap.timeline({ paused: true, defaults: { duration: 6, ease: 'power4.out' } }).timeScale(0.75)
+      .fromTo(REVEAL.skeletKopie, { value: -0.85 }, { value: 1.2 }, 0)
+      .fromTo(REVEAL.skeletEcht, { value: -0.85 }, { value: 1.2 }, 0.3)
+      .fromTo(k, { draai: Math.PI * 0.5 }, { draai: 0, duration: 3 }, 0)
+      .fromTo(k, { schaal: 0.7 }, { schaal: 1, duration: 3, ease: 'power4.inOut' }, 0)
+      .fromTo(k, { bouw: 0 }, { bouw: 1, duration: 4.5, ease: 'power1.inOut' }, 0.6);
+    ScrollTrigger.create({ trigger: '#explorius', start: 'top 85%', once: true, onEnter: () => tl.play() });
+    ScrollTrigger.create({ trigger: '#explorius', start: 'top top', end: 'bottom top', scrub: true, onUpdate: (self) => { k.scroll = self.progress; } });
+  }
+  momentTekst('#explorius');
+}
+
 /* ---------- momenten: welke stip is aan ---------- */
 function setupMomenten() {
   const stippen = [...document.querySelectorAll('.momenten__stippen li')];
   const zet = (i) => stippen.forEach((s, k) => s.classList.toggle('is-nu', k === i));
-  [['#opening', 0], ['#kaart', 0], ['#blauw', 1], ['#reis', 2], ['#slo', 3], ['#slo-werk', 3], ['#sheltersuit', 4], ['#ss-werk', 4]].forEach(([sel, i]) => {
+  [['#opening', 0], ['#kaart', 0], ['#blauw', 1], ['#reis', 2], ['#slo', 3], ['#slo-werk', 3], ['#sheltersuit', 4], ['#ss-werk', 4], ['#explorius', 5]].forEach(([sel, i]) => {
     ScrollTrigger.create({ trigger: sel, start: 'top 50%', end: 'bottom 50%', onToggle: (self) => self.isActive && zet(i) });
   });
 }

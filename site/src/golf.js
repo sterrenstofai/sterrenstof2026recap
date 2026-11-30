@@ -59,6 +59,8 @@ export const REVEAL = {
   zuilKopie: { value: -1 },
   abriEcht: { value: -1 },  // en de abri van Sheltersuit ook
   abriKopie: { value: -1 },
+  skeletEcht: { value: -1 }, // en het houten skelet van Explorius
+  skeletKopie: { value: -1 },
 };
 const revealChunk = /* glsl */ `
   uniform float uReveal;
@@ -1128,6 +1130,101 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
     renderer.render(postScene, postCam);
   }
 
+  /* ---------------- 06 · skelet (Explorius) ---------------- */
+  // Een houten skelet van een huis in aanbouw op crème papier. Erin hangt een
+  // gouden ster: de AI-agent die meebouwt. Balken zetten zich één voor één neer.
+  const skelet = { scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(30, 1, 1, 600), draai: Math.PI * 0.5, schaal: 0.7, scroll: 0, bouw: 0 };
+  const kMuis = new THREE.Group(), kGroep = new THREE.Group();
+  kMuis.add(kGroep); skelet.scene.add(kMuis);
+  const kr = { reveal: 'skeletEcht', revealKopie: 'skeletKopie', fog: false };
+  const hout = toonMaterial({ lit: 0xc99a5e, shade: 0x8a5f33, stripe: 3, stripeColor: 0x6f4726, ...kr });
+  const plaat = toonMaterial({ lit: 0x1f3f7a, shade: 0x14285a, ...kr });
+  const balken = [];
+  const balk = (a, b, dik = 0.42) => {
+    const va = new THREE.Vector3(...a), vb = new THREE.Vector3(...b);
+    const d = new THREE.Vector3().subVectors(vb, va);
+    const m = new THREE.Mesh(new THREE.BoxGeometry(dik, d.length() + dik, dik), hout);
+    m.position.copy(va).addScaledVector(d, 0.5);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize());
+    kGroep.add(m);
+    balken.push({ m, y: m.position.y });
+  };
+  const W2 = 7, D2 = 5, H2 = 8, NOK = 13;
+  // vloerplaat
+  const vloer = new THREE.Mesh(new THREE.BoxGeometry(W2 * 2 + 2, 0.8, D2 * 2 + 2), plaat);
+  vloer.position.y = -0.4; kGroep.add(vloer);
+  // staanders, regels, dakspanten, nok
+  for (const x of [-W2, -W2 / 3, W2 / 3, W2]) for (const z of [-D2, D2]) balk([x, 0, z], [x, H2, z]);
+  for (const z of [-D2, D2]) { balk([-W2, 0.2, z], [W2, 0.2, z]); balk([-W2, H2 / 2, z], [W2, H2 / 2, z]); balk([-W2, H2, z], [W2, H2, z]); }
+  for (const x of [-W2, W2]) { balk([x, H2, -D2], [x, H2, D2]); balk([x, 0.2, -D2], [x, 0.2, D2]); }
+  for (const x of [-W2, -W2 / 3, W2 / 3, W2]) { balk([x, H2, -D2], [x, NOK, 0]); balk([x, H2, D2], [x, NOK, 0]); }
+  balk([-W2 - 0.6, NOK, 0], [W2 + 0.6, NOK, 0]);
+  balk([-W2, 0, -D2], [-W2 / 3, H2 / 2, -D2], 0.32); // schoor
+  balk([W2, 0, D2], [W2 / 3, H2 / 2, D2], 0.32);
+  // de gouden ster in het skelet
+  const kSter = new THREE.Group();
+  const kSterMat = toonMaterial({ lit: PAL.goud, shade: 0xa9873d, ...kr });
+  kSter.add(new THREE.Mesh(sterGeo, kSterMat));
+  kSter.scale.setScalar(3.4);
+  kSter.position.set(0, 18.5, 0);
+  kGroep.add(kSter);
+  // gloed om de ster
+  const gloed = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    uniforms: { uAan: { value: 0 }, uKleur: { value: hex(0xf2d58c) } },
+    vertexShader: /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+    fragmentShader: /* glsl */ `uniform float uAan; uniform vec3 uKleur; varying vec2 vUv;
+      void main(){ float d = length(vUv - 0.5) * 2.0; float a = (1.0 - smoothstep(0.0, 1.0, d)) * 0.5 * uAan; a += (1.0 - step(0.5, d)) * 0.12 * uAan; gl_FragColor = vec4(uKleur, a); }`,
+  }));
+  gloed.position.copy(kSter.position); gloed.renderOrder = 3;
+  kGroep.add(gloed);
+  // dunne lijnen van de ster naar de hoeken: de agent die meebouwt
+  const lijnPunten = [];
+  for (const [x, y, z] of [[-W2, H2, -D2], [W2, H2, D2], [-W2, 0.2, D2], [W2, 0.2, -D2], [0, NOK, 0]]) lijnPunten.push(kSter.position.clone(), new THREE.Vector3(x, y, z));
+  const lijnGeo = new THREE.BufferGeometry().setFromPoints(lijnPunten);
+  const lijnMat = new THREE.LineDashedMaterial({ color: new THREE.Color().setHex(0xd8b25a, THREE.LinearSRGBColorSpace), dashSize: 0.5, gapSize: 0.35, transparent: true, opacity: 0 });
+  const lijnen = new THREE.LineSegments(lijnGeo, lijnMat);
+  lijnen.computeLineDistances();
+  kGroep.add(lijnen);
+
+  function renderSkelet(dt) {
+    const t = state.time;
+    const cam = skelet.camera;
+    const staand = state.aspect < 0.9;
+    cam.fov = staand ? 50 : 30;
+    cam.aspect = state.aspect;
+    if (staand) { cam.position.set(0, 14, 70); cam.lookAt(0, 16, 0); }
+    else { cam.position.set(-18, 22, 72); cam.lookAt(-17, 9, 0); }
+    cam.updateProjectionMatrix();
+    kGroep.position.set(staand ? 0 : 2, skelet.scroll * 7 - (staand ? 10 : 0), 0);
+    kGroep.rotation.y = skelet.draai - 0.5 + (reduced ? 0 : Math.sin(t * 0.15) * 0.06) - skelet.scroll * 0.3;
+    kGroep.scale.setScalar(skelet.schaal);
+    kMuis.rotation.y += (state.mx * 0.06 - kMuis.rotation.y) * Math.min(1, dt * 1.2);
+    kMuis.rotation.x += (state.my * 0.025 - kMuis.rotation.x) * Math.min(1, dt * 1.2);
+    // balken zetten zich neer: elke balk zakt vanuit de lucht op zijn plek
+    const n = balken.length;
+    balken.forEach((b, i) => {
+      const q = Math.min(1, Math.max(0, (skelet.bouw * (n + 4) - i) / 4));
+      const e = 1 - Math.pow(1 - q, 3);
+      b.m.position.y = b.y + (1 - e) * 14;
+      b.m.visible = q > 0;
+    });
+    kSter.rotation.y = reduced ? 0.4 : t * 0.6;
+    kSter.scale.setScalar(3.4 * (0.4 + 0.6 * Math.min(1, skelet.bouw * 1.4)));
+    kSter.position.y = 18.5 + (reduced ? 0 : Math.sin(t * 1.1) * 0.35);
+    gloed.position.y = kSter.position.y;
+    gloed.quaternion.copy(cam.quaternion);
+    gloed.quaternion.premultiply(kGroep.quaternion.clone().multiply(kMuis.quaternion).invert());
+    gloed.material.uniforms.uAan.value = skelet.bouw;
+    lijnMat.opacity = Math.max(0, skelet.bouw - 0.6) / 0.4 * 0.8;
+    postMat.uniforms.uNear.value = cam.near;
+    postMat.uniforms.uFar.value = cam.far;
+    renderer.setRenderTarget(rt);
+    renderer.render(skelet.scene, cam);
+    renderer.setRenderTarget(null);
+    renderer.render(postScene, postCam);
+  }
+
   /* ---------------- camera ---------------- */
   // De camera staat stil. Alleen de wereld beweegt (onthulling, scrollen, muis).
   const state = {
@@ -1192,6 +1289,7 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
     if (state.scene === 'tunnel') { renderTunnel(dt); return; }
     if (state.scene === 'zuilen') { renderZuilen(dt); return; }
     if (state.scene === 'abri') { renderAbri(dt); return; }
+    if (state.scene === 'skelet') { renderSkelet(dt); return; }
     postMat.uniforms.uNear.value = camera.near;
     postMat.uniforms.uFar.value = camera.far;
     const t = state.time;
@@ -1241,6 +1339,7 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
     tunnel,
     zuilen,
     abri,
+    skelet,
     verwijderKopie() {}, // niet meer nodig: het blauwe stadium zit in de materialen
     dispose() { renderer.dispose(); rt.dispose(); },
   };

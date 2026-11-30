@@ -260,6 +260,7 @@ main { position: relative; z-index: 1; }
 .moment__kop span:first-child { opacity: .78; }
 .moment__kop span:last-child { font-weight: 500; }
 .moment__regel { margin: 26px 0 0; font-size: 17px; line-height: 1.5; max-width: 22em; }
+.moment__ph { margin: 22px 0 0; opacity: .6; }
 
 /* ---------- het echte werk ---------- */
 .werk { position: relative; z-index: 3; background: var(--papier); color: var(--blauw); padding: 14svh max(24px, 7vw) 18svh; }
