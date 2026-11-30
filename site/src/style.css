@@ -1,0 +1,238 @@
+@import '@fontsource/roboto-mono/latin-400.css';
+
+@font-face {
+  font-family: 'AT Hauss';
+  src: url('../../assets/fonts/athauss-400.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'AT Hauss';
+  src: url('../../assets/fonts/athauss-500.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+
+:root {
+  --papier: #f3ead6;
+  --vel: #fbf6ea;
+  --inkt: #101b33;
+  --blauw: #1f3f7a;
+  --diep: #16305f;
+  --rood: #ec534d;
+  --goud: #d8b25a;
+  --sans: 'AT Hauss', 'Helvetica Neue', Arial, sans-serif;
+  --mono: 'Roboto Mono', ui-monospace, monospace;
+  --ease: cubic-bezier(.22, .7, .15, 1);
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--papier); }
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+body {
+  margin: 0;
+  background: var(--papier);
+  color: var(--blauw);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+body.is-locked { overflow: hidden; height: 100svh; }
+
+/* Papierkorrel over alles wat HTML is (de 3D-scène heeft eigen korrel) */
+body::after {
+  content: '';
+  position: fixed; inset: -50%;
+  pointer-events: none; z-index: 50;
+  opacity: .22;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35  0 0 0 0 .3  0 0 0 0 .2  0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.mono {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+.sr {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+/* Merkteken als stempel */
+.stamp {
+  display: block;
+  width: 34px; height: 34px;
+  background: url('/merkteken.svg') center / cover no-repeat;
+  transform: rotate(-4deg);
+  box-shadow: 0 0 0 1px rgba(16, 27, 51, .12);
+}
+
+/* ---------- Startscherm ---------- */
+.intro {
+  position: fixed; inset: 0; z-index: 40;
+  display: grid; place-items: center;
+  background: var(--papier);
+}
+.intro__in {
+  display: flex; flex-direction: column; align-items: center; gap: 18px;
+}
+.stamp--intro { width: 46px; height: 46px; }
+.intro__kicker { margin: 6px 0 0; color: var(--blauw); opacity: .75; }
+.intro__btn {
+  appearance: none; cursor: pointer;
+  font: 500 15px/1 var(--sans);
+  letter-spacing: .01em;
+  color: var(--blauw);
+  background: transparent;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 0 22px; min-height: 44px;
+  transition: background .4s var(--ease), color .4s var(--ease);
+}
+.intro__btn:hover, .intro__btn:focus-visible {
+  background: var(--blauw); color: var(--vel); outline: none;
+}
+
+/* ---------- Veeg ---------- */
+.sweep {
+  position: fixed; inset: 0; width: 100%; height: 100%;
+  z-index: 45; pointer-events: none;
+  visibility: hidden;
+}
+.sweep__a { fill: #2b56a0; }
+.sweep__b { fill: var(--blauw); }
+.sweep__c { fill: var(--diep); }
+
+/* ---------- Vaste elementen ---------- */
+.frame {
+  position: fixed; top: max(18px, env(safe-area-inset-top)); left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  opacity: 0;
+}
+.frame__mark { display: block; padding: 5px; }
+.hint {
+  position: fixed; right: 22px; bottom: max(20px, env(safe-area-inset-bottom));
+  z-index: 30; display: flex; align-items: center; gap: 10px;
+  color: var(--vel);
+  opacity: 0;
+}
+.hint svg { width: 40px; height: 10px; overflow: visible; }
+.hint path { fill: none; stroke: currentColor; stroke-width: 1.2; stroke-dasharray: 6 4; animation: hint 1.6s linear infinite; }
+@keyframes hint { to { stroke-dashoffset: -20; } }
+
+/* ---------- Opening ---------- */
+.opening {
+  position: relative;
+  background: var(--blauw);
+}
+.opening__stage {
+  position: relative; height: 100svh; overflow: hidden;
+}
+.opening__canvas {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%; display: block;
+}
+.opening__title {
+  position: absolute; left: 0; right: 0; top: 17svh;
+  text-align: center; color: var(--vel);
+  padding: 0 20px;
+  pointer-events: none;
+}
+.opening__kicker { margin: 0 0 18px; opacity: 0; }
+.opening__h1 {
+  margin: 0 auto;
+  font-weight: 400;
+  font-size: clamp(22px, 3.1vw, 50px);
+  line-height: 1.35;
+  letter-spacing: .42em;
+  text-transform: uppercase;
+  margin-right: -.42em; /* compenseert de spatiëring na de laatste letter */
+}
+.opening__h1 .w { display: inline-block; opacity: 0; }
+.mbr { display: none; }
+
+/* ---------- Tekstkaart ---------- */
+.card {
+  position: relative; z-index: 2;
+  min-height: 100svh;
+  display: grid; place-items: center;
+  padding: 120px 24px 160px;
+  background: var(--papier);
+}
+.card__in {
+  max-width: 980px;
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+}
+.card__num {
+  display: grid; place-items: center;
+  width: 46px; height: 46px; border-radius: 50%;
+  border: 1px solid currentColor;
+  font: 400 13px/1 var(--mono);
+  letter-spacing: .04em;
+  opacity: .8;
+}
+.card__kicker { margin: 26px 0 30px; display: flex; align-items: center; gap: 10px; }
+.card__kicker::before {
+  content: ''; width: 5px; height: 5px; border-radius: 50%; background: var(--rood);
+}
+.card__quote {
+  margin: 0;
+  font-weight: 400;
+  font-size: clamp(28px, 4.1vw, 60px);
+  line-height: 1.14;
+  letter-spacing: -.015em;
+  max-width: 17.5em;
+  text-wrap: balance;
+}
+.card__quote .line { display: block; overflow: hidden; padding-bottom: .06em; }
+.card__quote .line > span { display: inline-block; }
+
+/* ---------- Gebogen overgang ---------- */
+.arch {
+  position: relative; z-index: 3;
+  margin-top: -30svh;               /* de boog komt al over de kaart heen */
+  pointer-events: none;
+}
+.arch__svg {
+  display: block; width: 100%; height: 42svh;
+  overflow: visible;
+}
+.arch__fill { fill: var(--blauw); }
+.arch__line { fill: none; stroke: var(--blauw); stroke-width: 1; vector-effect: non-scaling-stroke; opacity: .55; }
+.arch__ball {
+  position: absolute; left: 50%; top: 0;
+  width: 44px; height: 44px; margin-left: -22px;
+  z-index: 2;
+}
+.arch__ball svg { width: 100%; height: 100%; display: block; fill: var(--goud); }
+.arch__ball-bg { fill: var(--diep); }
+.arch__ball-ring { fill: none; stroke: var(--vel); stroke-width: 1; opacity: .7; }
+.blue {
+  position: relative;
+  min-height: 110svh;
+  margin-top: -1px;
+  background: var(--blauw);
+  color: var(--vel);
+  display: grid; place-items: center;
+  pointer-events: auto;
+}
+.blue__ph { opacity: .6; text-align: center; padding: 0 24px; }
+
+@media (max-width: 640px) {
+  .opening__title { top: 13svh; }
+  .opening__h1 { font-size: 22px; letter-spacing: .3em; margin-right: -.3em; line-height: 1.6; }
+  .mbr { display: inline; }
+  .card { padding: 96px 22px 140px; }
+  .card__quote { font-size: 30px; }
+  .arch__svg { height: 30svh; }
+  .arch { margin-top: -22svh; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hint path { animation: none; }
+}
