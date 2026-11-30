@@ -61,3 +61,9 @@ Goedgekeurd door Thijs ("dat is de richting") en doorgevoerd:
 - 05 Explorius: werveling van houtnerf en blauwe wind, vloer van een bouwtekening.
 - 06 Jähnig + ter Braak: golven van daken en gevels, vloer van kronkelende straten.
 Alle patronen uit Higgsfield, zonder figuren of tekst. Het landschap met de berg (maakLandschap) wordt niet meer gebruikt in de momenten; de berg blijft in de opening en het slot.
+
+## Wrapped-story (/wrapped/)
+Naar Spotify Wrapped 2025: een staande story met voortgangsbalken; tik rechts = verder, links = terug, vasthouden = pauze, pijltjestoetsen werken ook. Overgang: een cirkel die opent vanaf de plek waar je tikt.
+Kaarten: start · woord van het jaar (Vernieuwing) · 9,13 in een ring · 49% omzetgroei als stijgend water · 32 nieuwe klanten als 32 sterren · quiz (met hoeveel in de boot? 5) · de bemanning (vijf helmen; namen volgen) · genre: AI-first branding · tracklist van alle cases (zonder rangorde) · aan wal (de vier uitjes) · het nummer van ons jaar · bericht van Thijs (placeholder) · deelkaart met samenvatting.
+Muziek: "Sterrenstof" van De Jeugd van Tegenwoordig via de officiële Spotify-embed (niet zelf gehost: daarvoor is een licentie nodig). Niet ingelogd bij Spotify = fragment van 30 seconden; ingelogd = hele nummer.
+Link: knop "Bekijk ons jaar als story" in het slot, en "Wrapped" rechtsboven op de hoofdpagina.

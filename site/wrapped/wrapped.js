@@ -1,0 +1,258 @@
+// Sterrenstof Wrapped 2026: een story om door te tikken, naar het voorbeeld
+// van Spotify Wrapped. Tik rechts = verder, links = terug, vasthouden = pauze.
+import './wrapped.css';
+import gsap from 'gsap';
+
+const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+
+const slides = $$('.s');
+const podium = $('#podium');
+const STANDAARD = 6.5; // seconden per kaart
+
+/* ---------- voortgangsbalken ---------- */
+const balken = $('#balken');
+slides.slice(1).forEach(() => { const b = document.createElement('div'); b.className = 'balk'; b.appendChild(document.createElement('i')); balken.appendChild(b); });
+const vullingen = $$('.balk i');
+function zetBalken(idx, p) {
+  vullingen.forEach((v, k) => { const n = k + 1; v.style.width = n < idx ? '100%' : n === idx ? `${p * 100}%` : '0%'; });
+  balken.style.visibility = idx === 0 ? 'hidden' : 'visible';
+}
+
+/* ---------- muziek: officiële Spotify-embed ---------- */
+let speler = null;
+window.onSpotifyIframeApiReady = (api) => {
+  api.createController($('#spotify'), { uri: 'spotify:track:7D5vAulNfrQV6xEwzgH0OF', width: '100%', height: 80 }, (c) => { speler = c; });
+};
+const sp = document.createElement('script');
+sp.src = 'https://open.spotify.com/embed/iframe-api/v1';
+sp.async = true;
+document.body.appendChild(sp);
+
+/* ---------- animaties per kaart ---------- */
+const tellen = (el, duur = 1.8, vertraging = 0.2) => {
+  const tot = parseFloat(el.dataset.tot), dec = +el.dataset.decimalen || 0, na = el.dataset.na || '';
+  const o = { v: parseFloat(el.dataset.van) || 0 };
+  const zet = () => { el.textContent = o.v.toFixed(dec).replace('.', ',') + na; };
+  zet();
+  return gsap.to(o, { v: tot, duration: duur, delay: vertraging, ease: 'power3.out', onUpdate: zet });
+};
+const letters = (el) => {
+  if (!el.dataset.gesplitst) {
+    el.innerHTML = el.textContent.split('').map((c) => (c === ' ' ? ' ' : `<span class="l" style="display:inline-block">${c}</span>`)).join('');
+    el.dataset.gesplitst = '1';
+  }
+  return $$('.l', el);
+};
+const bgDrift = (s) => { const bg = $('.s__bg', s); if (bg) gsap.fromTo(bg, { scale: 1.25, rotation: -6 }, { scale: 1, rotation: 0, duration: 8, ease: 'power2.out' }); };
+const basis = (s) => gsap.from($$('.s__label, .s__tekst, .s__klein', s), { opacity: 0, y: 14, duration: 0.9, ease: 'power3.out', stagger: 0.12, delay: 0.15 });
+
+const anims = {
+  start(s) {
+    bgDrift(s);
+    gsap.from($$('.start__titel span', s), { yPercent: 110, opacity: 0, rotation: 6, duration: 1.1, ease: 'expo.out', stagger: 0.12 });
+    gsap.from('#start', { scale: 0.6, opacity: 0, duration: 0.9, ease: 'back.out(2)', delay: 0.7 });
+    basis(s);
+  },
+  woord(s) {
+    bgDrift(s);
+    // het woord komt als een golf: letters rijzen op en vallen terug
+    gsap.from(letters($('.woord', s)), { yPercent: 120, scaleY: 1.6, opacity: 0, duration: 1.1, ease: 'expo.out', stagger: 0.05 });
+    gsap.fromTo($('.woord', s), { scale: 1.4 }, { scale: 1, duration: 2.4, ease: 'expo.out' });
+    basis(s);
+  },
+  cijfer(s) {
+    bgDrift(s);
+    gsap.from($$('.cirkel > span', s), { scale: 0, duration: 1.6, ease: 'expo.out', stagger: 0.15 });
+    gsap.fromTo($('.cirkel__patroon', s), { rotation: -90 }, { rotation: 30, duration: 7, ease: 'power2.out' });
+    tellen($('.cirkel__getal', s), 2, 0.4);
+    basis(s);
+  },
+  groei(s) {
+    // het water stijgt tot 49% van het scherm, terwijl het getal meetelt
+    gsap.fromTo($('.groei__water', s), { height: '0%' }, { height: '49%', duration: 2.6, ease: 'power3.inOut', delay: 0.2 });
+    gsap.to($('.groei__golf', s), { x: 30, duration: 1, ease: 'none', repeat: -1 });
+    tellen($('.groei__getal', s), 2.6, 0.2);
+    basis(s);
+  },
+  sterren(s) {
+    bgDrift(s);
+    const raster = $('.sterren__raster', s);
+    raster.innerHTML = '';
+    for (let i = 0; i < 32; i++) { const st = document.createElement('span'); st.className = 'ster'; raster.appendChild(st); }
+    gsap.from($$('.ster', raster), { scale: 0, rotation: -180, duration: 0.7, ease: 'back.out(2.5)', stagger: { each: 0.055, from: 'random' }, delay: 0.3 });
+    tellen($('.sterren__getal', s), 1.8, 0.3);
+    basis(s);
+  },
+  quiz(s) {
+    bgDrift(s);
+    const knoppen = $$('.keuze', s);
+    knoppen.forEach((k) => k.classList.remove('is-goed', 'is-fout'));
+    $('.quiz__uitslag', s).textContent = '';
+    gsap.from($('.quiz__vraag', s), { y: 30, opacity: 0, duration: 1, ease: 'expo.out' });
+    gsap.from(knoppen, { scale: 0, duration: 0.7, ease: 'back.out(2.2)', stagger: 0.12, delay: 0.5 });
+    basis(s);
+  },
+  bemanning(s) {
+    bgDrift(s);
+    const rij = $('.helmen', s);
+    rij.innerHTML = '';
+    for (let i = 0; i < 5; i++) {
+      const d = document.createElement('div');
+      d.className = 'helm';
+      // helm met zwart vizier en rood embleem, zoals het stijlblad
+      d.innerHTML = '<svg viewBox="0 0 60 70"><path d="M8 70 Q8 50 30 48 Q52 50 52 70Z" fill="#f1e6cb" stroke="#101b33" stroke-width="2"/><rect x="42" y="56" width="7" height="6" fill="#ec534d" stroke="#101b33" stroke-width="1"/><circle cx="30" cy="26" r="22" fill="#f1e6cb" stroke="#101b33" stroke-width="2.5"/><ellipse cx="32" cy="27" rx="15" ry="12" fill="#0b1222"/><path d="M24 20 Q29 16 35 18" stroke="#fbf6ea" stroke-width="2" fill="none" opacity=".7"/></svg>';
+      rij.appendChild(d);
+    }
+    const helmen = $$('.helm', rij);
+    gsap.from(helmen, { yPercent: 140, duration: 1, ease: 'back.out(1.6)', stagger: 0.12, delay: 0.3 });
+    if (!reduced) gsap.to(helmen, { y: -8, duration: 0.9, ease: 'sine.inOut', yoyo: true, repeat: -1, stagger: 0.18, delay: 1.4 });
+    gsap.from($('.groot', s), { y: 30, opacity: 0, duration: 1, ease: 'expo.out' });
+    basis(s);
+  },
+  genre(s) {
+    gsap.from($$('.genre__ringen i', s), { scale: 0, opacity: 0, duration: 1.8, ease: 'expo.out', stagger: 0.12 });
+    gsap.to($$('.genre__ringen i', s), { rotation: (i) => (i % 2 ? 40 : -40), duration: 7, ease: 'none' });
+    gsap.from($$('.genre__woord span', s), { xPercent: (i) => (i ? 110 : -110), opacity: 0, duration: 1.2, ease: 'expo.out', stagger: 0.15, delay: 0.2 });
+    basis(s);
+  },
+  lijst(s) {
+    gsap.from($('.groot', s), { y: 20, opacity: 0, duration: 1, ease: 'expo.out' });
+    gsap.from($$('.lijst li', s), { x: 60, opacity: 0, duration: 0.8, ease: 'expo.out', stagger: 0.12, delay: 0.3 });
+    gsap.from($$('.lijst__stip', s), { rotation: -90, scale: 0.4, duration: 0.8, ease: 'back.out(2)', stagger: 0.12, delay: 0.3 });
+    basis(s);
+  },
+  wal(s) {
+    bgDrift(s);
+    gsap.from($$('.data li', s), { rotationX: -90, transformOrigin: '50% 0%', opacity: 0, duration: 0.9, ease: 'back.out(1.4)', stagger: 0.18, delay: 0.3 });
+    basis(s);
+  },
+  nummer(s) {
+    bgDrift(s);
+    gsap.from($('.plaat', s), { scale: 0.3, rotation: -200, opacity: 0, duration: 1.4, ease: 'expo.out' });
+    if (!reduced) gsap.to($('.plaat', s), { rotation: '+=360', duration: 6, ease: 'none', repeat: -1, delay: 1.4 });
+    gsap.from(letters($('.nummer__titel', s)), { y: 40, opacity: 0, duration: 0.8, ease: 'expo.out', stagger: 0.04, delay: 0.4 });
+    basis(s);
+  },
+  bericht(s) {
+    bgDrift(s);
+    gsap.from($('.briefje', s), { y: 60, rotation: -4, opacity: 0, duration: 1.2, ease: 'expo.out' });
+    if (!reduced) gsap.to($$('.golfje i', s), { height: () => `${30 + Math.random() * 70}%`, duration: 0.35, ease: 'sine.inOut', yoyo: true, repeat: -1, stagger: 0.05, repeatRefresh: true });
+  },
+  samen(s) {
+    bgDrift(s);
+    gsap.from($('.deelkaart', s), { y: 80, scale: 0.9, rotation: 3, opacity: 0, duration: 1.2, ease: 'expo.out' });
+    gsap.from($$('.deelkaart__raster div', s), { y: 20, opacity: 0, duration: 0.8, ease: 'expo.out', stagger: 0.1, delay: 0.5 });
+    gsap.from($$('.einde > *', s), { y: 20, opacity: 0, duration: 0.8, ease: 'expo.out', stagger: 0.1, delay: 1.1 });
+  },
+};
+
+/* ---------- besturing ---------- */
+let idx = -1, tijd = 0, gepauzeerd = false, bezig = false, ctx = null;
+const duur = (s) => { const d = s.dataset.duur; return d === undefined ? STANDAARD : +d; };
+
+function toon(n, punt) {
+  if (n < 0 || n >= slides.length || bezig) return;
+  const oud = slides[idx], nieuw = slides[n];
+  if (ctx) ctx.kill(); // animaties van de vorige kaart stoppen
+  if (gepauzeerd) pauze(false);
+  idx = n; tijd = 0;
+  nieuw.classList.add('is-actief');
+  nieuw.style.zIndex = 5; if (oud) oud.style.zIndex = 4;
+  // achtergrond rond het podium neemt het patroon van de kaart over
+  const bg = $('.s__bg', nieuw);
+  if (bg) $('#achter').style.backgroundImage = getComputedStyle(bg).backgroundImage;
+  ctx = gsap.context(() => { if (!reduced && anims[nieuw.dataset.anim]) anims[nieuw.dataset.anim](nieuw); }, nieuw);
+  if (oud && oud !== nieuw && !reduced) {
+    // overgang: een cirkel opent vanaf de plek waar getikt is
+    const r = podium.getBoundingClientRect();
+    const x = punt ? ((punt.x - r.left) / r.width) * 100 : 80, y = punt ? ((punt.y - r.top) / r.height) * 100 : 50;
+    bezig = true;
+    gsap.fromTo(nieuw, { clipPath: `circle(0% at ${x}% ${y}%)` }, {
+      clipPath: `circle(150% at ${x}% ${y}%)`, duration: 0.75, ease: 'power3.inOut',
+      onComplete: () => { oud.classList.remove('is-actief'); nieuw.style.clipPath = ''; bezig = false; },
+    });
+  } else if (oud && oud !== nieuw) oud.classList.remove('is-actief');
+  nieuw.setAttribute('aria-hidden', 'false');
+  slides.forEach((s) => { if (s !== nieuw) s.setAttribute('aria-hidden', 'true'); });
+  zetBalken(idx, 0);
+}
+
+function volgende(punt) { if (idx < slides.length - 1) toon(idx + 1, punt); }
+function vorige(punt) { if (idx > 1) toon(idx - 1, punt); }
+
+function pauze(aan) {
+  gepauzeerd = aan;
+  $('#pauze').classList.toggle('is-gepauzeerd', aan);
+  $('#pauze').setAttribute('aria-label', aan ? 'Afspelen' : 'Pauzeren');
+  if (aan) gsap.globalTimeline.pause(); else gsap.globalTimeline.resume();
+  if (speler) { if (aan) speler.pause(); else speler.resume(); }
+}
+
+// klok: de balk loopt vol, dan door naar de volgende kaart
+let vorigeT = performance.now();
+function klok(t) {
+  const dt = Math.min(0.1, (t - vorigeT) / 1000);
+  vorigeT = t;
+  const s = slides[idx], d = s ? duur(s) : 0;
+  if (s && d > 0 && !gepauzeerd && !bezig) {
+    tijd += dt;
+    zetBalken(idx, Math.min(1, tijd / d));
+    if (tijd >= d) volgende();
+  } else if (s && d === 0) zetBalken(idx, idx === slides.length - 1 ? 1 : 0);
+  requestAnimationFrame(klok);
+}
+
+// tikken: rechts verder, links terug; vasthouden pauzeert
+let neer = 0, vastTimer = null, vastgehouden = false;
+const negeer = (e) => e.target.closest('button, a, .muziek, .keuze');
+podium.addEventListener('pointerdown', (e) => {
+  if (negeer(e) || idx === 0) return;
+  neer = performance.now(); vastgehouden = false;
+  vastTimer = setTimeout(() => { vastgehouden = true; pauze(true); }, 260);
+});
+podium.addEventListener('pointerup', (e) => {
+  clearTimeout(vastTimer);
+  if (negeer(e) || idx === 0) return;
+  if (vastgehouden) { pauze(false); return; }
+  const r = podium.getBoundingClientRect();
+  const punt = { x: e.clientX, y: e.clientY };
+  if (e.clientX - r.left < r.width * 0.3) vorige(punt); else volgende(punt);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight') volgende();
+  else if (e.key === 'ArrowLeft') vorige();
+  else if (e.key === ' ' && idx > 0) { e.preventDefault(); pauze(!gepauzeerd); }
+});
+$('#pauze').addEventListener('click', () => pauze(!gepauzeerd));
+
+// start: muziek aan en de eerste kaart
+$('#start').addEventListener('click', (e) => {
+  if (speler) { try { speler.play(); } catch (err) { /* de speler blijft zichtbaar om zelf te starten */ } }
+  toon(1, { x: e.clientX, y: e.clientY });
+});
+
+// quiz: de kaart wacht op een antwoord
+$$('.keuze').forEach((k) => k.addEventListener('click', () => {
+  const s = k.closest('.s');
+  const goed = k.dataset.goed === 'ja';
+  $$('.keuze', s).forEach((b) => b.classList.add(b.dataset.goed === 'ja' ? 'is-goed' : 'is-fout'));
+  $('.quiz__uitslag', s).textContent = goed ? 'Goed! Vijf astronauten, één boot.' : 'Bijna. Het zijn er vijf.';
+  gsap.fromTo($('.keuze.is-goed', s), { scale: 1.3 }, { scale: 1, duration: 0.8, ease: 'elastic.out(1, 0.4)' });
+  tijd = Math.max(tijd, duur(s) - 2.2);
+}));
+
+// delen en opnieuw
+$('#deel').addEventListener('click', async () => {
+  const url = location.origin + '/wrapped/';
+  const data = { title: 'Sterrenstof Wrapped 2026', text: 'Het jaar van Sterrenstof: een golf van verandering en vernieuwing.', url };
+  try {
+    if (navigator.share) await navigator.share(data);
+    else { await navigator.clipboard.writeText(url); $('#deel').textContent = 'Link gekopieerd'; }
+  } catch (err) { /* afgebroken */ }
+});
+$('#opnieuw').addEventListener('click', () => toon(1));
+
+toon(0);
+requestAnimationFrame(klok);

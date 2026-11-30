@@ -13,6 +13,7 @@ export default defineConfig({
       input: {
         main: 'site/index.html',
         labGolf: 'site/lab/golf/index.html',
+        wrapped: 'site/wrapped/index.html',
       },
     },
   },

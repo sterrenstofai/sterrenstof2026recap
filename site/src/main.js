@@ -69,7 +69,7 @@ function intro() {
   const mk = { a: 100, b: 150 };
   tl.to(m, { a: 0, b: 0, duration: 6, ease: 'power3.out', onUpdate: () => masker(h1, m.a, m.b) }, '<25%')
     .to(mk, { a: -50, b: 0, duration: 3, ease: 'sine.out', onUpdate: () => masker(kicker, mk.a, mk.b) }, '<')
-    .to(['.frame', '.hint', '.momenten'], { opacity: 1, duration: 1.2, ease: 'sine.out' }, '<30%')
+    .to(['.frame', '.hint', '.momenten', '.story-link'], { opacity: 1, duration: 1.2, ease: 'sine.out' }, '<30%')
     .add(() => {
       document.body.classList.remove('is-locked');
       lenis.start();
@@ -81,7 +81,7 @@ function zonderIntro() {
   $('#intro').remove();
   masker(h1, 0, 0);
   masker(kicker, -50, 0);
-  gsap.set(['.frame', '.hint', '.momenten'], { opacity: 1 });
+  gsap.set(['.frame', '.hint', '.momenten', '.story-link'], { opacity: 1 });
   REVEAL.echt.value = 2;
   REVEAL.kopie.value = 2;
   if (golf) { golf.verwijderKopie(); Object.assign(golf.state, { draai: 0, schaal: 1, sterren: 1 }); }
