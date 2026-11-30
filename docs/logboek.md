@@ -56,3 +56,8 @@ Uit de inhoud, maar daar nog als concept: "De golf komt toch. Zorg dat je een be
 
 ## Proef: gevulde plaat (04 Sheltersuit)
 Naar het voorbeeld van de tunnel: geen klein object in een landschap, maar een beeld dat van rand tot rand gevuld is. De abri staat groot in beeld, middenin een koepel met een wervelend sneeuwpatroon (Higgsfield) die langzaam ronddraait, op een vloer van sneeuwgolven die op de golf lijken. Als dit bevalt, krijgen 03 SLO, 05 Explorius en 06 Jähnig + ter Braak dezelfde aanpak met een eigen patroon.
+Goedgekeurd door Thijs ("dat is de richting") en doorgevoerd:
+- 03 SLO: zaal van ringen en licht, vloer van rimpelingen.
+- 05 Explorius: werveling van houtnerf en blauwe wind, vloer van een bouwtekening.
+- 06 Jähnig + ter Braak: golven van daken en gevels, vloer van kronkelende straten.
+Alle patronen uit Higgsfield, zonder figuren of tekst. Het landschap met de berg (maakLandschap) wordt niet meer gebruikt in de momenten; de berg blijft in de opening en het slot.

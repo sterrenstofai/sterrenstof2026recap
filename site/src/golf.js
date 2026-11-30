@@ -10,6 +10,12 @@ import abriPoster from './img/abri-poster.jpg';
 import jtbKaart from './img/jtb-kaart.jpg';
 import sneeuwStorm from './img/sneeuw-storm.jpg';
 import sneeuwDuinen from './img/sneeuw-duinen.jpg';
+import sloLucht from './img/slo-lucht.jpg';
+import sloVloer from './img/slo-vloer.jpg';
+import exLucht from './img/ex-lucht.jpg';
+import exVloer from './img/ex-vloer.jpg';
+import jtbLucht from './img/jtb-lucht.jpg';
+import jtbVloer from './img/jtb-vloer.jpg';
 
 const hex = (h) => {
   const c = new THREE.Color().setHex(h, THREE.LinearSRGBColorSpace); // ongewijzigd
@@ -1011,6 +1017,24 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
     };
   }
 
+  /* ---------------- gevulde plaat: koepel met patroon en een vloer ---------------- */
+  // Zoals de tunnel: het beeld is van rand tot rand gevuld. Een koepel met een
+  // getekend patroon die langzaam draait, en een vloer met een tweede patroon.
+  const laadPatroon = (src) => { const t = new THREE.TextureLoader().load(src); t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; };
+  function vulPlaat(scene, { lucht, vloer, reveal, revealKopie, kopieKleur = 0x14285a, herhaal = [6, 3], vloerMaat = 26, draai = 0.012 }) {
+    const r = { reveal, revealKopie, kopieKleur, fog: false };
+    const kg = new THREE.SphereGeometry(260, 64, 32);
+    { const uv = kg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * herhaal[0], uv.getY(i) * herhaal[1]); }
+    const koepelM = new THREE.Mesh(kg, flatMaterial({ map: laadPatroon(lucht), side: THREE.BackSide, ...r }));
+    scene.add(koepelM);
+    const vg = new THREE.CircleGeometry(250, 96);
+    { const pos = vg.attributes.position, uv = vg.attributes.uv; for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / vloerMaat, pos.getY(i) / vloerMaat); }
+    const vloerM = new THREE.Mesh(vg, flatMaterial({ map: laadPatroon(vloer), ...r }));
+    vloerM.rotation.x = -Math.PI / 2; vloerM.position.y = -0.62;
+    scene.add(vloerM);
+    return { update(t) { koepelM.rotation.y = reduced ? 0 : t * draai; } };
+  }
+
   /* ---------------- 04 · lichtzuilen (SLO) ---------------- */
   // Drie lichtzuilen op crème papier, in de geest van prent 06. De contour
   // komt uit de nabewerking (dieptesprongen). Eigen
@@ -1019,8 +1043,8 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
   const zMuis = new THREE.Group(), zGroep = new THREE.Group();
   zMuis.add(zGroep);
   zuilen.scene.add(zMuis);
-  const zLand = maakLandschap(zuilen.scene, { reveal: 'zuilEcht', revealKopie: 'zuilKopie', berg: [-12, -300, 1.5], zon: [-38, 40, -340],
-    dennen: [[36, 52, 40, -1], [58, -40, 22, -0.6], [30, -80, 14, 0.6]] });
+  // De zuilen staan in een zaal van ringen en licht, op een vloer van rimpelingen.
+  const zLand = vulPlaat(zuilen.scene, { lucht: sloLucht, vloer: sloVloer, reveal: 'zuilEcht', revealKopie: 'zuilKopie' });
   // scherminhoud: crème licht met blauwe ringen en goudstof (getekend op canvas)
   const schermCanvas = document.createElement('canvas');
   schermCanvas.width = 512; schermCanvas.height = 1024;
@@ -1141,7 +1165,7 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
     zGroep.scale.setScalar(zuilen.schaal);
     zMuis.rotation.y += (state.mx * 0.06 - zMuis.rotation.y) * Math.min(1, dt * 1.2);
     zMuis.rotation.x += (state.my * 0.025 - zMuis.rotation.x) * Math.min(1, dt * 1.2);
-    zLand.update(t, cam, zuilen.aan);
+    zLand.update(t);
     schermMat.uniforms.uAan.value = zuilen.aan;
     lichtMat.uniforms.uAan.value = zuilen.aan;
     schermMat.uniforms.uLoop.value = reduced ? 0 : t * 0.02;
@@ -1162,19 +1186,8 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
   abri.scene.background = new THREE.Color().setHex(0x1f3f7a, THREE.LinearSRGBColorSpace);
   const aMuis = new THREE.Group(), aGroep = new THREE.Group();
   aMuis.add(aGroep); abri.scene.add(aMuis);
-  // De abri staat middenin een sneeuwstorm: een koepel met een wervelend
-  // sneeuwpatroon die langzaam ronddraait, en een vloer van sneeuwgolven.
-  const laadPatroon = (src) => { const t = new THREE.TextureLoader().load(src); t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; };
-  const schaalUv = (g, su, sv) => { const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * su, uv.getY(i) * sv); return g; };
-  const ar0 = { reveal: 'abriEcht', revealKopie: 'abriKopie', kopieKleur: PAL.creme, fog: false };
-  const koepel = new THREE.Mesh(schaalUv(new THREE.SphereGeometry(260, 64, 32), 6, 3), flatMaterial({ map: laadPatroon(sneeuwStorm), side: THREE.BackSide, ...ar0 }));
-  abri.scene.add(koepel);
-  const vloerGeo = new THREE.CircleGeometry(250, 96);
-  { const pos = vloerGeo.attributes.position, uv = vloerGeo.attributes.uv; for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / 26, pos.getY(i) / 26); }
-  const duinVloer = new THREE.Mesh(vloerGeo, flatMaterial({ map: laadPatroon(sneeuwDuinen), ...ar0 }));
-  duinVloer.rotation.x = -Math.PI / 2; duinVloer.position.y = -0.62;
-  abri.scene.add(duinVloer);
-  const aLand = { update(t) { koepel.rotation.y = reduced ? 0 : t * 0.012; } };
+  // De abri staat middenin een sneeuwstorm, op een vloer van sneeuwgolven.
+  const aLand = vulPlaat(abri.scene, { lucht: sneeuwStorm, vloer: sneeuwDuinen, reveal: 'abriEcht', revealKopie: 'abriKopie', kopieKleur: PAL.creme });
   const ar = { reveal: 'abriEcht', revealKopie: 'abriKopie', kopieKleur: PAL.creme, fog: false };
   const staal = toonMaterial({ lit: 0x2a3a5c, shade: 0x141d33, ...ar });
   const sneeuw = toonMaterial({ lit: 0xf3ecdc, shade: 0xc3cede, ...ar });
@@ -1267,8 +1280,8 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
   const skelet = { scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(30, 1, 1, 600), draai: Math.PI * 0.5, schaal: 0.7, scroll: 0, bouw: 0 };
   const kMuis = new THREE.Group(), kGroep = new THREE.Group();
   kMuis.add(kGroep); skelet.scene.add(kMuis);
-  const kLand = maakLandschap(skelet.scene, { reveal: 'skeletEcht', revealKopie: 'skeletKopie', berg: [-6, -300, 1.5], zon: [30, 46, -340],
-    dennen: [[30, 40, 34, -1], [44, -30, 20, 0.7], [-46, -70, 14, -0.6]] });
+  // Het skelet staat in een werveling van houtnerf, op een bouwtekening.
+  const kLand = vulPlaat(skelet.scene, { lucht: exLucht, vloer: exVloer, reveal: 'skeletEcht', revealKopie: 'skeletKopie' });
   const kr = { reveal: 'skeletEcht', revealKopie: 'skeletKopie', fog: false };
   const hout = toonMaterial({ lit: 0xc99a5e, shade: 0x8a5f33, stripe: 3, stripeColor: 0x6f4726, ...kr });
   const plaat = toonMaterial({ lit: 0x1f3f7a, shade: 0x14285a, ...kr });
@@ -1326,10 +1339,10 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
     const staand = state.aspect < 0.9;
     cam.fov = staand ? 50 : 30;
     cam.aspect = state.aspect;
-    if (staand) { cam.position.set(0, 14, 70); cam.lookAt(0, 16, 0); }
-    else { cam.position.set(-18, 22, 72); cam.lookAt(-17, 9, 0); }
+    if (staand) { cam.position.set(0, 10, 70); cam.lookAt(0, 15, 0); }
+    else { cam.position.set(-18, 9, 74); cam.lookAt(-16, 13, 0); }
     cam.updateProjectionMatrix();
-    kGroep.position.set(staand ? 0 : 2, skelet.scroll * 7 - (staand ? 10 : 0), 0);
+    kGroep.position.set(staand ? 0 : 2, skelet.scroll * 7, 0);
     kGroep.rotation.y = skelet.draai - 0.5 + (reduced ? 0 : Math.sin(t * 0.15) * 0.06) - skelet.scroll * 0.3;
     kGroep.scale.setScalar(skelet.schaal);
     kMuis.rotation.y += (state.mx * 0.06 - kMuis.rotation.y) * Math.min(1, dt * 1.2);
@@ -1349,7 +1362,7 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
     gloed.quaternion.copy(cam.quaternion);
     gloed.quaternion.premultiply(kGroep.quaternion.clone().multiply(kMuis.quaternion).invert());
     gloed.material.uniforms.uAan.value = skelet.bouw;
-    kLand.update(t, cam, skelet.bouw);
+    kLand.update(t);
     lijnMat.opacity = Math.max(0, skelet.bouw - 0.6) / 0.4 * 0.8;
     postMat.uniforms.uNear.value = cam.near;
     postMat.uniforms.uFar.value = cam.far;
@@ -1365,7 +1378,8 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
   const kaarten = { scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(30, 1, 1, 900), draai: Math.PI * 0.5, schaal: 0.7, scroll: 0, aan: 0 };
   const jMuis = new THREE.Group(), jGroep = new THREE.Group();
   jMuis.add(jGroep); kaarten.scene.add(jMuis);
-  const jLand = maakLandschap(kaarten.scene, { reveal: 'kaartEcht', revealKopie: 'kaartKopie', berg: [-10, -300, 1.5], zon: [-40, 42, -340], dennen: [] });
+  // De kaarten zweven tussen golven van daken, boven een plattegrond van straten.
+  const jLand = vulPlaat(kaarten.scene, { lucht: jtbLucht, vloer: jtbVloer, reveal: 'kaartEcht', revealKopie: 'kaartKopie' });
   const kTex = new THREE.TextureLoader().load(jtbKaart);
   kTex.colorSpace = THREE.NoColorSpace; kTex.anisotropy = 4;
   const kGeo = (() => {
@@ -1422,13 +1436,13 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
     if (staand) { cam.position.set(0, 16, 62); cam.lookAt(0, 27, 0); }
     else { cam.position.set(-14, 20, 70); cam.lookAt(-14, 14, 0); }
     cam.updateProjectionMatrix();
-    jGroep.position.set(staand ? 0 : 3, kaarten.scroll * 7 - (staand ? 6 : 9), 0);
+    jGroep.position.set(staand ? 0 : -1, kaarten.scroll * 7 - (staand ? 6 : 9), 0);
     jGroep.rotation.y = kaarten.draai - 0.22 - kaarten.scroll * 0.2;
     jGroep.scale.setScalar(kaarten.schaal * (staand ? 1.2 : 1.45));
     jMuis.rotation.y += (state.mx * 0.06 - jMuis.rotation.y) * Math.min(1, dt * 1.2);
     jMuis.rotation.x += (state.my * 0.025 - jMuis.rotation.x) * Math.min(1, dt * 1.2);
     legKaarten(t);
-    jLand.update(t, cam, kaarten.aan);
+    jLand.update(t);
     postMat.uniforms.uNear.value = cam.near;
     postMat.uniforms.uFar.value = cam.far;
     renderer.setRenderTarget(rt);
