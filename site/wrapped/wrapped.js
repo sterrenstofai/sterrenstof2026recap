@@ -49,6 +49,20 @@ const bgDrift = (s) => { const bg = $('.s__bg', s); if (bg) gsap.fromTo(bg, { sc
 const basis = (s) => gsap.from($$('.s__label, .s__tekst, .s__klein', s), { opacity: 0, y: 14, duration: 0.9, ease: 'power3.out', stagger: 0.12, delay: 0.15 });
 
 const anims = {
+  werk(s) {
+    const media = $('.werk__media', s), kader = $('.werk--kader', s);
+    if (kader) {
+      bgDrift(s);
+      gsap.from(kader, { y: 80, rotation: (Math.random() < 0.5 ? -1 : 1) * 5, scale: 0.85, opacity: 0, duration: 1.1, ease: 'expo.out' });
+    } else if (media.tagName === 'IMG') {
+      gsap.fromTo(media, { scale: 1.18 }, { scale: 1, duration: 9, ease: 'power1.out' });
+    } else {
+      gsap.from(media, { scale: 1.12, duration: 1.4, ease: 'expo.out' });
+    }
+    gsap.from(letters($('.werk__naam', s)), { yPercent: 100, opacity: 0, duration: 0.8, ease: 'expo.out', stagger: 0.03, delay: 0.3 });
+    gsap.from($$('.werk__onder .s__label, .werk__regel', s), { opacity: 0, y: 12, duration: 0.8, ease: 'power3.out', stagger: 0.1, delay: 0.5 });
+    if (kader) gsap.from($('.werk__onder', s), { clipPath: 'inset(0 100% 0 0)', duration: 0.9, ease: 'power3.inOut', delay: 0.2 });
+  },
   start(s) {
     bgDrift(s);
     gsap.from($$('.start__titel span', s), { yPercent: 110, opacity: 0, rotation: 6, duration: 1.1, ease: 'expo.out', stagger: 0.12 });
@@ -150,7 +164,19 @@ const anims = {
 
 /* ---------- besturing ---------- */
 let idx = -1, tijd = 0, gepauzeerd = false, bezig = false, ctx = null;
-const duur = (s) => { const d = s.dataset.duur; return d === undefined ? STANDAARD : +d; };
+const duur = (s) => {
+  const v = $('video', s);
+  if (v && v.duration && isFinite(v.duration)) return Math.min(16, Math.max(STANDAARD, v.duration));
+  const d = s.dataset.duur; return d === undefined ? STANDAARD : +d;
+};
+// video: laden als de kaart eraan komt, spelen als hij in beeld is
+const laadVideo = (s) => { const v = s && $('video', s); if (v && !v.src) { v.src = v.dataset.src; v.preload = 'auto'; } return v; };
+function speelVideo(s) {
+  $$('video').forEach((v) => { if (!s.contains(v)) v.pause(); });
+  const v = laadVideo(s);
+  if (v) { v.currentTime = 0; v.play().catch(() => {}); }
+  laadVideo(slides[slides.indexOf(s) + 1]); // alvast de volgende
+}
 
 function toon(n, punt) {
   if (n < 0 || n >= slides.length || bezig) return;
@@ -177,6 +203,7 @@ function toon(n, punt) {
   nieuw.setAttribute('aria-hidden', 'false');
   slides.forEach((s) => { if (s !== nieuw) s.setAttribute('aria-hidden', 'true'); });
   zetBalken(idx, 0);
+  speelVideo(nieuw);
 }
 
 function volgende(punt) { if (idx < slides.length - 1) toon(idx + 1, punt); }
@@ -187,6 +214,8 @@ function pauze(aan) {
   $('#pauze').classList.toggle('is-gepauzeerd', aan);
   $('#pauze').setAttribute('aria-label', aan ? 'Afspelen' : 'Pauzeren');
   if (aan) gsap.globalTimeline.pause(); else gsap.globalTimeline.resume();
+  const v = slides[idx] && $('video', slides[idx]);
+  if (v) { if (aan) v.pause(); else v.play().catch(() => {}); }
   if (speler) { if (aan) speler.pause(); else speler.resume(); }
 }
 

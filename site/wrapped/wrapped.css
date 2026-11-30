@@ -135,6 +135,21 @@ button { font: inherit; }
 .lijst b { font-weight: 500; font-size: 17px; line-height: 1.1; }
 .lijst i { font-style: normal; font-size: 13px; opacity: .75; }
 
+/* het werk */
+.s__bg--daken { background-image: url('../src/img/jtb-lucht.jpg'); }
+.werk { margin: 0; position: absolute; z-index: 1; }
+.werk--kader { bottom: 0; align-items: flex-start; }
+.werk--vol { inset: 0; }
+.werk--vol .werk__media { width: 100%; height: 100%; object-fit: cover; display: block; }
+.werk--vol::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 50%, rgba(16, 27, 51, .85) 88%); }
+.werk--kader { left: 7%; right: 7%; top: 13%; display: flex; justify-content: center; }
+.werk--kader .werk__media { width: auto; max-width: 100%; max-height: calc(100% - 330px); display: block; border: 1px solid var(--vel); outline: 1px solid var(--vel); outline-offset: 5px; background: var(--inkt); }
+.werk__onder { position: absolute; left: 22px; right: 22px; bottom: 108px; z-index: 3; }
+.s--werk-kader .werk__onder { background: var(--blauw); padding: 14px 16px 16px; border: 1px solid rgba(251, 246, 234, .6); }
+.werk__naam { font-size: clamp(30px, 9vw, 46px); }
+.werk__regel { margin-top: 8px; }
+.s--werk .s__label, .s--werk .s__tekst { background: none !important; padding: 0 !important; }
+
 /* 9 · data */
 .data { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
 .data li { background: var(--blauw); padding: 14px 16px; border: 1px solid rgba(251, 246, 234, .6); display: flex; flex-direction: column; gap: 6px; }

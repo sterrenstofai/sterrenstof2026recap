@@ -67,3 +67,5 @@ Naar Spotify Wrapped 2025: een staande story met voortgangsbalken; tik rechts = 
 Kaarten: start · woord van het jaar (Vernieuwing) · 9,13 in een ring · 49% omzetgroei als stijgend water · 32 nieuwe klanten als 32 sterren · quiz (met hoeveel in de boot? 5) · de bemanning (vijf helmen; namen volgen) · genre: AI-first branding · tracklist van alle cases (zonder rangorde) · aan wal (de vier uitjes) · het nummer van ons jaar · bericht van Thijs (placeholder) · deelkaart met samenvatting.
 Muziek: "Sterrenstof" van De Jeugd van Tegenwoordig via de officiële Spotify-embed (niet zelf gehost: daarvoor is een licentie nodig). Niet ingelogd bij Spotify = fragment van 30 seconden; ingelogd = hele nummer.
 Link: knop "Bekijk ons jaar als story" in het slot, en "Wrapped" rechtsboven op de hoofdpagina.
+
+Werk in de story: zeven kaarten na de tracklist. SLO als schermvullende video, Autogroep Twente en Love the Loop als video in een kader (14 en 12 s, verkleind), de rest als beeld in een kader op hun eigen patroon. Video laadt pas vlak voor de kaart, speelt alleen als de kaart in beeld is, pauzeert mee; de kaart duurt zo lang als de video (max 16 s).
