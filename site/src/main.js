@@ -116,12 +116,19 @@ function setupScroll() {
     });
   }
   // welke scène het canvas toont: de opening, de tunnel, of niets (als een sectie het bedekt)
-  const zicht = { opening: true, reis: false, slo: false, ss: false, ex: false };
+  const zicht = { opening: true, reis: false, slo: false, ss: false, ex: false, slot: false };
   const kies = () => {
-    renderen = zicht.opening || zicht.reis || zicht.slo || zicht.ss || zicht.ex;
+    renderen = zicht.opening || zicht.reis || zicht.slo || zicht.ss || zicht.ex || zicht.slot;
     if (golf) golf.state.scene = zicht.ex ? 'skelet' : zicht.ss ? 'abri' : zicht.slo ? 'zuilen' : zicht.reis ? 'tunnel' : 'opening';
   };
   ScrollTrigger.create({ trigger: '#explorius', start: 'top bottom', end: 'bottom top', onToggle: (self) => { zicht.ex = self.isActive; kies(); } });
+  // slot: terug bij de golf. De wereld zakt van boven terug op zijn plek.
+  ScrollTrigger.create({
+    trigger: '#slot', start: 'top bottom', end: 'bottom bottom',
+    onToggle: (self) => { zicht.slot = self.isActive; kies(); },
+    onUpdate: (self) => { if (golf && !reduced) golf.state.scroll = 1 - Math.min(1, self.progress * 1.6); },
+  });
+  setupSlot();
   setupExplorius();
   setupMerken();
   ScrollTrigger.create({ trigger: '#sheltersuit', start: 'top bottom', end: 'bottom top', onToggle: (self) => { zicht.ss = self.isActive; kies(); } });
@@ -408,11 +415,53 @@ function setupMerken() {
   });
 }
 
+/* ---------- 11 en 12 ---------- */
+function setupSlot() {
+  // delen: het deelmenu van de telefoon, anders de link kopiëren
+  const knop = $('#deel');
+  knop.addEventListener('click', async () => {
+    const data = { title: 'Twaalf gezichten op 2026', text: 'Het jaar van Sterrenstof in twaalf beelden.', url: location.origin + location.pathname };
+    try {
+      if (navigator.share) { await navigator.share(data); return; }
+      await navigator.clipboard.writeText(data.url);
+      knop.textContent = 'Link gekopieerd';
+      setTimeout(() => { knop.textContent = 'Deel dit jaaroverzicht'; }, 2400);
+    } catch (e) { /* gebruiker brak af */ }
+  });
+  if (reduced) return;
+  // aan wal: titel en regels komen binnen
+  const blok = $('.wal__kop');
+  const lijn = blok.querySelector('.index__lijn');
+  const omtrek = 2 * Math.PI * 28;
+  lijn.style.strokeDasharray = omtrek;
+  gsap.set(lijn, { strokeDashoffset: omtrek });
+  const kop = SplitText.create('#wal-kop', { type: 'words, chars' });
+  gsap.set([kop.chars, blok.querySelector('.index__nr'), blok.querySelector('.kaart__kicker')], { opacity: 0 });
+  gsap.timeline({ scrollTrigger: { trigger: blok, start: 'top 80%' } })
+    .to(lijn, { strokeDashoffset: 0, duration: 2, ease: 'power3.inOut' }, 0)
+    .from(blok.querySelector('.index__svg'), { rotation: -360, duration: 2, ease: 'power3.inOut', transformOrigin: '50% 50%' }, 0)
+    .to([blok.querySelector('.index__nr'), blok.querySelector('.kaart__kicker')], { opacity: 1, duration: 1 }, 0.8)
+    .to(kop.chars, { opacity: 1, duration: 2, ease: 'power1.out', stagger: 0.02 }, 0.7);
+  gsap.utils.toArray('.uitje').forEach((u) => {
+    gsap.from(u.children, { opacity: 0, y: 18, duration: 1.4, ease: 'power3.out', stagger: 0.1, scrollTrigger: { trigger: u, start: 'top 82%' } });
+    // de lijn boven elk uitje tekent zich van links naar rechts
+    gsap.fromTo(u, { borderTopColor: 'rgba(251,246,234,0)' }, { borderTopColor: 'rgba(251,246,234,.3)', duration: 1.2, scrollTrigger: { trigger: u, start: 'top 85%' } });
+  });
+  // slot: eerst de regel, dan de vraag per letter, dan de knoppen
+  const vraag = SplitText.create('#slot-kop', { type: 'words, chars' });
+  gsap.set(vraag.chars, { opacity: 0 });
+  gsap.set(['.slot__kicker', '.slot__regel', '.slot__knoppen'], { opacity: 0, y: 14 });
+  gsap.timeline({ scrollTrigger: { trigger: '#slot', start: 'top 20%' } })
+    .to(['.slot__kicker', '.slot__regel'], { opacity: 1, y: 0, duration: 1.6, ease: 'power3.out', stagger: 0.2 }, 0)
+    .to(vraag.chars, { opacity: 1, duration: 2, ease: 'power1.out', stagger: 0.04 }, 1)
+    .to('.slot__knoppen', { opacity: 1, y: 0, duration: 1.4, ease: 'power3.out' }, 2.2);
+}
+
 /* ---------- momenten: welke stip is aan ---------- */
 function setupMomenten() {
   const stippen = [...document.querySelectorAll('.momenten__stippen li')];
   const zet = (i) => stippen.forEach((s, k) => s.classList.toggle('is-nu', k === i));
-  [['#opening', 0], ['#kaart', 0], ['#blauw', 1], ['#reis', 2], ['#slo', 3], ['#slo-werk', 3], ['#sheltersuit', 4], ['#ss-werk', 4], ['#explorius', 5], ['.case:nth-of-type(1)', 6], ['.case:nth-of-type(2)', 7], ['.case:nth-of-type(3)', 8], ['.case:nth-of-type(4)', 9]].forEach(([sel, i]) => {
+  [['#opening', 0], ['#kaart', 0], ['#blauw', 1], ['#reis', 2], ['#slo', 3], ['#slo-werk', 3], ['#sheltersuit', 4], ['#ss-werk', 4], ['#explorius', 5], ['.case:nth-of-type(1)', 6], ['.case:nth-of-type(2)', 7], ['.case:nth-of-type(3)', 8], ['.case:nth-of-type(4)', 9], ['#wal', 10], ['#slot', 11]].forEach(([sel, i]) => {
     ScrollTrigger.create({ trigger: sel, start: 'top 50%', end: 'bottom 50%', onToggle: (self) => self.isActive && zet(i) });
   });
 }

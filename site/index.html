@@ -253,9 +253,56 @@
         </article>
     </section>
 
-    <!-- 9. Volgend moment -->
-    <section class="volgende" id="volgende" aria-label="Volgend moment">
-      <p class="mono">[11 · Uitjes, volgt]</p>
+    <!-- 9. 11 · aan wal: de uitjes -->
+    <section class="wal" id="wal" aria-labelledby="wal-kop">
+      <header class="wal__kop">
+        <span class="index" aria-hidden="true">
+          <svg class="index__svg" viewBox="0 0 60 60"><circle class="index__lijn" cx="30" cy="30" r="28" /></svg>
+          <span class="index__nr">11</span>
+        </span>
+        <p class="mono kaart__kicker">Aan wal</p>
+        <h2 class="moment__kop" id="wal-kop"><span>Even</span> <span>van boord.</span></h2>
+      </header>
+      <ol class="wal__lijst">
+        <li class="uitje">
+          <p class="mono uitje__datum">02.04.2026</p>
+          <h3 class="uitje__naam">Sterrenstof × Estadio Padeltoernooi</h3>
+          <div class="uitje__beelden">
+            <img class="uitje__beeld" src="/media/uitjes/padel-slag.webp" alt="Speelster slaat een bal tijdens het padeltoernooi van april 2026" loading="lazy" width="1000" height="667">
+            <img class="uitje__beeld uitje__beeld--staand" src="/media/uitjes/padel-net.webp" alt="Twee spelers in Sterrenstof-shirts bij het net" loading="lazy" width="667" height="1000">
+          </div>
+        </li>
+        <li class="uitje">
+          <p class="mono uitje__datum">12.04.2026</p>
+          <h3 class="uitje__naam">Halve marathon Enschede</h3>
+          <p class="uitje__extra">21,1 km.</p>
+          <p class="mono uitje__ph">[Foto volgt]</p>
+        </li>
+        <li class="uitje">
+          <p class="mono uitje__datum">11.11.2026</p>
+          <h3 class="uitje__naam">Padeltoernooi</h3>
+          <p class="mono uitje__ph">[Foto volgt]</p>
+        </li>
+        <li class="uitje">
+          <p class="mono uitje__datum">[Datum]</p>
+          <h3 class="uitje__naam">Concert van Kanye West</h3>
+          <p class="mono uitje__ph">[Plaats en foto volgen]</p>
+        </li>
+      </ol>
+    </section>
+
+    <!-- 10. 12 · slot: terug bij de golf -->
+    <section class="slot" id="slot" aria-labelledby="slot-kop">
+      <div class="slot__in">
+        <p class="mono slot__kicker">12 · De berg</p>
+        <p class="slot__regel">De golf komt toch.<br>Zorg dat je een berg hebt.</p>
+        <h2 class="slot__vraag" id="slot-kop">Wat is jouw berg?</h2>
+        <div class="slot__knoppen">
+          <a class="knop" href="https://sterrenstof.ai/">Naar sterrenstof.ai</a>
+          <button class="knop knop--licht" type="button" id="deel">Deel dit jaaroverzicht</button>
+        </div>
+      </div>
+      <p class="sr">Terug bij het begin: de golf, de boot met vijf astronauten, en klein in de verte de berg onder de rode zon.</p>
     </section>
   </main>
 

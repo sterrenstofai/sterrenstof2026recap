@@ -1,0 +1,38 @@
+# Logboek
+
+## 30 november 2026, doorbouwen tijdens de autorit
+
+Volgorde van de twaalf momenten, zoals voorgesteld en niet tegengesproken:
+
+| Nr | Moment | Vorm |
+|---|---|---|
+| 01 | De golf | Opening in 3D, tekstkaart |
+| 02 | In cijfers | Ring met 9,13, plus 49% omzetgroei en 32 nieuwe klanten |
+| 03 | In de golf | 3D-reis door de tunnel, van achter de boot |
+| 04 | SLO | 3D: drie lichtzuilen, daarna video en foto's van het congres |
+| 05 | Sheltersuit | 3D: abri in de sneeuw met de echte poster, daarna de twee posters |
+| 06 | Explorius | 3D: houten skelet dat zichzelf bouwt, met een gouden ster (de agent) |
+| 07–10 | Autogroep Twente, Binc, Job, Love the Loop | Redactioneel, met beelden en teksten van sterrenstof.ai |
+| 11 | Aan wal | De vier uitjes uit de inhoud; foto's van het padeltoernooi in april |
+| 12 | De berg | Terug bij de golf: "Wat is jouw berg?", met knoppen naar de site en om te delen |
+
+### Keuzes
+- De prenten van SLO en Sheltersuit tellen zes astronauten en het stempel bevat verzonnen tekens. Daarom zijn ze niet gebruikt; elk moment heeft een eigen 3D-object.
+- 07–10 zijn bewust geen vier extra 3D-scènes: het ritme werd anders te vol, en daar is het echte werk zelf het beeld.
+- Elk 3D-moment gebruikt dezelfde onthulling als de opening (effen kleur, ruis, indraaien, op 0,75× tempo).
+- Video en beelden zijn verkleind (SLO-video 1,4 MB).
+
+### Concept, ter goedkeuring
+Koppen die ik zelf schreef: "Licht op het congres.", "Een naam, geen etiket.", "Bouwen met agents.", "Vier merken aan boord.", "Even van boord.", "Stap aan boord", "Het jaar in drie cijfers.", en het citaat op de eerste kaart.
+Uit de inhoud, maar daar nog als concept: "De golf komt toch. Zorg dat je een berg hebt." en "Wat is jouw berg?".
+
+### Placeholders (zichtbaar op de site)
+- [Echt beeld van Explorius volgt]
+- Halve marathon: [Foto volgt]
+- Padeltoernooi 11.11: [Foto volgt]
+- Concert van Kanye West: [Datum], [Plaats en foto volgen]
+
+### Nog niet gedaan
+- Geluid (achtergrondmuziek en de ingesproken brief van Thijs).
+- "The note": de brief van Thijs.
+- Controle op een echte telefoon en laptop (alleen in een browser zonder videokaart getest).
