@@ -6,6 +6,9 @@ import ondertitels from './bericht-thijs.json';
 
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = (s, el = document) => el.querySelector(s);
+// op wrapped.sterrenstof.ai staat de story op / en het jaaroverzicht op /jaar/
+const eigenDomein = location.hostname.startsWith('wrapped.');
+if (eigenDomein) document.querySelectorAll('a[href="/"]').forEach((a) => a.setAttribute('href', '/jaar/'));
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 
 const slides = $$('.s');
@@ -352,7 +355,7 @@ $$('.keuze').forEach((k) => k.addEventListener('click', () => {
 
 // delen en opnieuw
 $('#deel').addEventListener('click', async () => {
-  const url = location.origin + '/wrapped/';
+  const url = location.origin + (eigenDomein ? '/' : '/wrapped/');
   const data = { title: 'Sterrenstof Wrapped 2026', text: 'Het jaar van Sterrenstof: een golf van verandering en vernieuwing.', url };
   try {
     if (navigator.share) await navigator.share(data);
@@ -363,3 +366,4 @@ $('#opnieuw').addEventListener('click', () => toon(1));
 
 toon(0);
 requestAnimationFrame(klok);
+
