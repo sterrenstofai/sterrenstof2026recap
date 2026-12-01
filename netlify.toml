@@ -28,3 +28,22 @@
   to = "/jaar/"
   status = 301
   force = true
+
+# hetzelfde voor http, zolang er nog geen certificaat is
+[[redirects]]
+  from = "http://wrapped.sterrenstof.ai/"
+  to = "/wrapped/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "http://wrapped.sterrenstof.ai/jaar/"
+  to = "/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "http://wrapped.sterrenstof.ai/jaar"
+  to = "/jaar/"
+  status = 301
+  force = true
