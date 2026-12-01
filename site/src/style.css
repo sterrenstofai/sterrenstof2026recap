@@ -352,6 +352,22 @@ main { position: relative; z-index: 1; }
 .uitje__beeld { display: block; width: 52%; height: auto; border-radius: 4px; }
 .uitje__beeld--staand { width: 24%; margin-top: 10svh; }
 
+/* ---------- achter de schermen: polaroids ---------- */
+.schermen { max-width: 1240px; margin: 0 auto 14svh; }
+.schermen__label { margin: 0 0 26px; opacity: .85; display: flex; align-items: center; gap: 10px; }
+.schermen__label::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: var(--rood); }
+.schermen__tafel { position: relative; height: clamp(380px, 31vw, 480px); }
+.polaroid {
+  position: absolute; margin: 0; width: clamp(180px, 21vw, 290px);
+  background: var(--vel); padding: 12px 12px 46px; box-shadow: 0 18px 40px rgba(0, 0, 0, .35);
+}
+.polaroid img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 4; object-fit: cover; }
+.polaroid--1 { left: 0%;  top: 6%;  transform: rotate(-6deg); }
+.polaroid--2 { left: 19%; top: 0%;  transform: rotate(4deg); }
+.polaroid--3 { left: 39%; top: 10%; transform: rotate(-3deg); z-index: 2; }
+.polaroid--4 { left: 58%; top: 2%;  transform: rotate(5deg); }
+.polaroid--5 { left: 77%; top: 9%;  transform: rotate(-5deg); }
+
 /* ---------- 12 · slot ---------- */
 .slot { position: relative; height: 170svh; }
 .slot__in { position: sticky; top: 0; height: 100svh; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 8svh 22px 0; text-align: center; color: var(--vel); }
@@ -403,6 +419,8 @@ main { position: relative; z-index: 1; }
   .story-link__woord { display: none; }
   .frame__logo { width: 112px; }
   .wal { padding: 12svh 22px 14svh; }
+  .schermen__tafel { height: auto; display: flex; gap: 14px; overflow-x: auto; padding: 10px 4px 28px; scroll-snap-type: x mandatory; }
+  .polaroid { position: relative; left: auto !important; top: auto !important; flex: 0 0 62vw; width: auto; scroll-snap-align: center; }
   .uitje { grid-template-columns: 1fr; grid-template-areas: 'datum' 'naam' 'extra' 'beelden' 'ph'; }
   .uitje__datum { margin: 0 0 10px; }
   .uitje__beeld { width: 64%; } .uitje__beeld--staand { width: 32%; margin-top: 6svh; }

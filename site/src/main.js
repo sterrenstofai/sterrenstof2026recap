@@ -487,6 +487,11 @@ function setupSlot() {
     } catch (e) { /* gebruiker brak af */ }
   });
   if (reduced) return;
+  // achter de schermen: de polaroids vallen één voor één op tafel
+  gsap.from('.polaroid', {
+    y: -140, opacity: 0, rotation: (i) => (i % 2 ? 22 : -22), duration: 1.1, ease: 'back.out(1.4)', stagger: 0.16,
+    scrollTrigger: { trigger: '.schermen', start: 'top 75%' },
+  });
   // aan wal: titel en regels komen binnen
   const blok = $('.wal__kop');
   const lijn = blok.querySelector('.index__lijn');

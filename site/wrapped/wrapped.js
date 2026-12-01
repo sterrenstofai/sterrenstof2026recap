@@ -127,6 +127,16 @@ const anims = {
     gsap.from($$('.namen li', s), { x: -40, opacity: 0, duration: 0.8, ease: 'expo.out', stagger: 0.12, delay: 0.4 });
     basis(s);
   },
+  dump(s) {
+    bgDrift(s);
+    gsap.from($('.groot', s), { y: 30, opacity: 0, duration: 1, ease: 'expo.out' });
+    const fotos = $$('.dump__foto', s);
+    const plek = [[-62, -58, -8], [-38, -46, 6], [-56, -40, -3], [-44, -54, 9], [-50, -48, -5]];
+    fotos.forEach((f, i) => gsap.set(f, { xPercent: plek[i][0], yPercent: plek[i][1], rotation: plek[i][2] }));
+    // de foto's vallen één voor één op de stapel
+    gsap.from(fotos, { y: -window.innerHeight, rotation: (i) => (i % 2 ? 35 : -35), duration: 0.9, ease: 'back.out(1.2)', stagger: 1.1, delay: 0.5 });
+    basis(s);
+  },
   genre(s) {
     gsap.from($$('.genre__ringen i', s), { scale: 0, opacity: 0, duration: 1.8, ease: 'expo.out', stagger: 0.12 });
     gsap.to($$('.genre__ringen i', s), { rotation: (i) => (i % 2 ? 40 : -40), duration: 7, ease: 'none' });
