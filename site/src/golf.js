@@ -782,7 +782,7 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
   /* ---------------- tunnel: in de golf ---------------- */
   // Een buis met het golfpatroon, spiraalsgewijs, schuimringen en licht aan
   // het eind. De bemanning roeit voor je uit; sterren tuimelen voorbij.
-  const tunnel = { scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(60, 1, 0.3, 700), vaart: 0, uit: 0, snelheid: 1 };
+  const tunnel = { scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(60, 1, 0.3, 700), vaart: 0, uit: 0, snelheid: 1, intro: false };
   const R = 9, LENGTE = 520;
   const patroon = new THREE.TextureLoader().load(ringPatroon, (t) => { t.needsUpdate = true; });
   patroon.wrapS = patroon.wrapT = THREE.RepeatWrapping;
@@ -880,9 +880,21 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
     const staand = state.aspect < 0.9;
     cam.fov = staand ? 74 : 58;
     cam.aspect = state.aspect;
-    // achter de boot, iets hoger: je kijkt over de schouders van de bemanning de golf in
-    cam.position.set(1.3, -R + 6.2, 3);
-    cam.lookAt(0, -R + 2.4, -60);
+    if (tunnel.intro) {
+      // startscherm: geen boot, jij hangt midden in de draaikolk. De muis stuurt,
+      // de golf draait langzaam om je heen.
+      tBoot.visible = false;
+      tunnel.sx = (tunnel.sx || 0) + (state.mx - (tunnel.sx || 0)) * Math.min(1, dt * 2.5);
+      tunnel.sy = (tunnel.sy || 0) + (state.my - (tunnel.sy || 0)) * Math.min(1, dt * 2.5);
+      cam.position.set(tunnel.sx * 1.6, -tunnel.sy * 1.2, 4);
+      cam.lookAt(-tunnel.sx * 5, tunnel.sy * 3.5, -60);
+      cam.rotateZ(reduced ? 0 : t * 0.07);
+    } else {
+      // achter de boot, iets hoger: je kijkt over de schouders van de bemanning de golf in
+      tBoot.visible = true;
+      cam.position.set(1.3, -R + 6.2, 3);
+      cam.lookAt(0, -R + 2.4, -60);
+    }
     cam.updateProjectionMatrix();
     // de vaart loopt op tijd, en sneller als er harder gescrold wordt
     const v = reduced ? 0 : (9 + 60 * tunnel.uit) * tunnel.snelheid;

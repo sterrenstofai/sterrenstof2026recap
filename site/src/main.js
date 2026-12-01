@@ -54,7 +54,12 @@ const h1 = $('.opening__h1');
 // als het scherm helemaal crème is, begint de opening.
 if (golf && !reduced && !params.has('direct')) {
   golf.state.scene = 'tunnel';
-  // boot en sterren delen hun materiaal met de opening; op het startscherm zichtbaar
+  golf.tunnel.intro = true;
+  // de golf trekt harder aan je als je de knop nadert
+  const knop0 = $('#enter');
+  knop0.addEventListener('pointerenter', () => gsap.to(golf.tunnel, { snelheid: 2.6, duration: 0.8, ease: 'power2.out' }));
+  knop0.addEventListener('pointerleave', () => gsap.to(golf.tunnel, { snelheid: 1, duration: 1.2, ease: 'power2.out' }));
+  // sterren delen hun materiaal met de opening; op het startscherm zichtbaar
   REVEAL.echt.value = 2; REVEAL.kopie.value = 2;
 }
 
@@ -67,6 +72,7 @@ function intro() {
     .to(golf.tunnel, { uit: 1, duration: 1.4, ease: 'power2.in' }, 0.1)
     .add(() => {
       golf.state.scene = 'opening';
+      golf.tunnel.intro = false;
       REVEAL.echt.value = -1; REVEAL.kopie.value = -1; // de opening onthult zichzelf weer
       golf.tunnel.uit = 0;
       golf.tunnel.snelheid = 1;
@@ -340,14 +346,15 @@ function setupSlo() {
       gsap.fromTo(m.parentElement, { y: 40 + i * 30 }, { y: -20 - i * 30, ease: 'none', scrollTrigger: { trigger: '#slo-werk', start: 'top bottom', end: 'bottom top', scrub: true } });
     });
   }
-  // video speelt alleen als hij in beeld is
-  const video = $('#slo-werk video');
+  // video's in het echte werk spelen alleen als ze in beeld zijn
+  for (const video of document.querySelectorAll('.werk video')) {
   ScrollTrigger.create({
     trigger: video, start: 'top bottom', end: 'bottom top',
     onToggle: (self) => {
       if (self.isActive && !reduced) { video.preload = 'auto'; video.play().catch(() => {}); } else video.pause();
     },
   });
+  }
 }
 
 /* ---------- tekst van een moment: cirkel tekent zich, kop per letter ---------- */

@@ -73,13 +73,13 @@ body.is-locked { overflow: hidden; height: 100svh; }
 /* het licht aan het eind van de tunnel, waarin logo en knop staan */
 .intro::before {
   content: ''; position: absolute; left: 50%; top: 50%;
-  width: min(86vw, 520px); aspect-ratio: 1; transform: translate(-50%, -58%);
+  width: min(86vw, 520px); aspect-ratio: 1; transform: translate(-50%, -50%);
   border-radius: 50%;
   background: radial-gradient(circle, rgba(251, 246, 234, .97) 0 36%, rgba(243, 234, 214, .75) 50%, rgba(243, 234, 214, 0) 70%);
   animation: licht 3.2s ease-in-out infinite;
 }
-@keyframes licht { 50% { transform: translate(-50%, -58%) scale(1.06); } }
-.intro__in { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 14px; transform: translateY(-4svh); }
+@keyframes licht { 50% { transform: translate(-50%, -50%) scale(1.06); } }
+.intro__in { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 14px; }
 .intro__logo { width: clamp(200px, 22vw, 320px); height: auto; }
 .intro__onder { margin: 0 0 12px; color: var(--blauw); }
 .intro__btn {
@@ -308,6 +308,7 @@ main { position: relative; z-index: 1; }
 .werk__duo { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; max-width: 1000px; }
 .werk__duo .werk__stuk:last-child { margin-top: 16svh; }
 .werk__media--poster { aspect-ratio: 3432 / 4989; }
+.werk__media--story { aspect-ratio: 9 / 16; }
 
 /* ---------- 07 t/m 10 · vier merken ---------- */
 .merken { position: relative; z-index: 3; background: var(--papier); color: var(--blauw); padding: 18svh max(24px, 7vw) 16svh; }
