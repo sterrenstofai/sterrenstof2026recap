@@ -38,6 +38,8 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 body.is-locked { overflow: hidden; height: 100svh; }
+/* zolang het startscherm er staat, is de pagina eronder onzichtbaar (anders schemert ze door de tunnel) */
+body.is-locked main, body.is-locked .frame, body.is-locked .story-link, body.is-locked .momenten, body.is-locked .hint { visibility: hidden; }
 
 /* papierkorrel over de HTML (het canvas heeft eigen korrel) */
 .kaart::after {
@@ -60,7 +62,7 @@ body.is-locked { overflow: hidden; height: 100svh; }
 
 /* ---------- canvas ---------- */
 .webgl {
-  position: fixed; inset: 0; width: 100%; height: 100svh;
+  position: fixed; inset: 0; width: 100%; height: 100%;
   display: block; z-index: 0;
 }
 
@@ -309,6 +311,9 @@ main { position: relative; z-index: 1; }
 .werk__duo .werk__stuk:last-child { margin-top: 16svh; }
 .werk__media--poster { aspect-ratio: 3432 / 4989; }
 .werk__media--story { aspect-ratio: 9 / 16; }
+.werk__duo--ss { grid-template-columns: 0.8fr 1.25fr; max-width: 1240px; align-items: center; }
+.werk__duo--ss .werk__stuk:last-child { margin-top: 0; }
+.werk__media--abri { aspect-ratio: 1200 / 1607; box-shadow: 0 30px 80px rgba(0, 0, 0, .35); }
 
 /* ---------- 07 t/m 10 · vier merken ---------- */
 .merken { position: relative; z-index: 3; background: var(--papier); color: var(--blauw); padding: 18svh max(24px, 7vw) 16svh; }

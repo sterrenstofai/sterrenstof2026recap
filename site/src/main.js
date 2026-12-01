@@ -14,6 +14,10 @@ const params = new URLSearchParams(location.search);
 
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 window.scrollTo(0, 0);
+// iOS zet bij herladen of terugkeren soms toch de oude positie terug
+const naarBoven = () => { if (document.body.classList.contains('is-locked')) window.scrollTo(0, 0); };
+window.addEventListener('pageshow', naarBoven);
+window.addEventListener('load', naarBoven);
 
 /* ---------- smooth scroll ---------- */
 const lenis = new Lenis({ smoothWheel: !reduced });
@@ -34,6 +38,7 @@ gsap.ticker.add((time, deltaMs) => {
   if (golf && renderen) golf.render(Math.min(deltaMs, 50) / 1000);
 });
 window.addEventListener('resize', () => golf && golf.resize());
+if (window.visualViewport) window.visualViewport.addEventListener('resize', () => golf && golf.resize());
 window.addEventListener('pointermove', (e) => {
   if (!golf || reduced) return;
   golf.state.mx = (e.clientX / innerWidth) * 2 - 1;
@@ -102,7 +107,7 @@ function opening() {
     .to(mk, { a: -50, b: 0, duration: 3, ease: 'sine.out', onUpdate: () => masker(kicker, mk.a, mk.b) }, '<')
     .to(['.frame', '.hint', '.momenten', '.story-link'], { opacity: 1, duration: 1.2, ease: 'sine.out' }, '<30%')
     .add(() => {
-      document.body.classList.remove('is-locked');
+      window.scrollTo(0, 0); document.body.classList.remove('is-locked');
       lenis.start();
     }, '<');
   setupScroll();
@@ -116,7 +121,7 @@ function zonderIntro() {
   REVEAL.echt.value = 2;
   REVEAL.kopie.value = 2;
   if (golf) { golf.verwijderKopie(); Object.assign(golf.state, { draai: 0, schaal: 1, sterren: 1 }); }
-  document.body.classList.remove('is-locked');
+  window.scrollTo(0, 0); document.body.classList.remove('is-locked');
   lenis.start();
   setupScroll();
 }

@@ -81,3 +81,7 @@ Werkkaarten herzien: Binc eruit; Autogroep Twente schermvullend (staand fragment
 - 03 SLO: nieuwe tekst van Thijs, uitgeschreven (zonder nieuwe feiten).
 - Jähnig + ter Braak: kop "Een makelaar die slim luistert." en nieuwe tekst. Echt werk: twee opnames van hun homepage (AI-modus en Traditioneel), in een browserkader, in plaats van de schermbeelden.
 - Slot: "Wat is jouw uitdaging voor 2027?"
+- Mobiel: startscherm toonde de pagina eronder als iOS de oude scrollpositie terugzette; pagina is nu onzichtbaar en bovenaan zolang het startscherm er staat.
+- Wrapped: namen van de bemanning (Marton Zukic, Thijs Mensink, Rajiv van Wijk, Dean de Worp, Simon Poelarends).
+- Jähnig + ter Braak: drie echte woningen van hun site (Schietbaanweg 127, Beukstraat 9, Atjehstraat 7) als eigen kaarten.
+- Sheltersuit: mockup van de poster in een abri aan een Amsterdamse gracht (Higgsfield, echte poster erin geplakt).

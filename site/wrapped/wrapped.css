@@ -107,7 +107,9 @@ button { font: inherit; }
 .keuze.is-fout { opacity: .35; }
 .quiz__uitslag { min-height: 3em; font-weight: 500; }
 
-/* 6 · helmen */
+/* 6 · helmen en namen */
+.namen { list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.namen li { align-self: flex-start; background: var(--blauw); padding: 6px 10px; font-size: 20px; font-weight: 500; line-height: 1.1; }
 .helmen { position: absolute; left: 0; right: 0; bottom: 112px; display: flex; justify-content: center; gap: 4%; z-index: 2; padding: 0 18px; }
 .helm { width: 17%; }
 

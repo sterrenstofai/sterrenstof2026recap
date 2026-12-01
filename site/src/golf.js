@@ -7,7 +7,9 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import ringPatroon from './img/ring-patroon.jpg';
 import abriPoster from './img/abri-poster.jpg';
-import jtbKaart from './img/jtb-kaart.jpg';
+import jtbKaart0 from './img/jtb-kaart-0.jpg';
+import jtbKaart1 from './img/jtb-kaart-1.jpg';
+import jtbKaart2 from './img/jtb-kaart-2.jpg';
 import sneeuwStorm from './img/sneeuw-storm.jpg';
 import sneeuwDuinen from './img/sneeuw-duinen.jpg';
 import sloLucht from './img/slo-lucht.jpg';
@@ -1392,8 +1394,8 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
   jMuis.add(jGroep); kaarten.scene.add(jMuis);
   // De kaarten zweven tussen golven van daken, boven een plattegrond van straten.
   const jLand = vulPlaat(kaarten.scene, { lucht: jtbLucht, vloer: jtbVloer, reveal: 'kaartEcht', revealKopie: 'kaartKopie' });
-  const kTex = new THREE.TextureLoader().load(jtbKaart);
-  kTex.colorSpace = THREE.NoColorSpace; kTex.anisotropy = 4;
+  // drie echte woningen van hun site, elk op een eigen kaart
+  const kTexs = [jtbKaart0, jtbKaart1, jtbKaart2].map((src) => { const t = new THREE.TextureLoader().load(src); t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; return t; });
   const kGeo = (() => {
     // afgeronde kaart, verhouding 460 x 634
     const w = 9.2, h = 12.68, r = 0.5, v = new THREE.Shape();
@@ -1405,12 +1407,12 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
     for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / w + 0.5, pos.getY(i) / h + 0.5);
     return g;
   })();
-  const kMat = flatMaterial({ map: kTex, reveal: 'kaartEcht', revealKopie: 'kaartKopie', fog: false, side: THREE.DoubleSide });
+  const kMats = kTexs.map((t) => flatMaterial({ map: t, reveal: 'kaartEcht', revealKopie: 'kaartKopie', fog: false, side: THREE.DoubleSide }));
   const achterMat = flatMaterial({ color: 0x2f3f9a, reveal: 'kaartEcht', revealKopie: 'kaartKopie', fog: false, side: THREE.DoubleSide });
   const stapel = [];
   for (let i = 0; i < 3; i++) {
     const kaart = new THREE.Group();
-    const voor = new THREE.Mesh(kGeo, kMat);
+    const voor = new THREE.Mesh(kGeo, kMats[i]);
     const rug = new THREE.Mesh(kGeo, achterMat); rug.scale.set(1.04, 1.03, 1); rug.position.z = -0.12; // blauwe rand, kleur van hun site
     kaart.add(rug, voor);
     jGroep.add(kaart);

@@ -123,6 +123,7 @@ const anims = {
     gsap.from(helmen, { yPercent: 140, duration: 1, ease: 'back.out(1.6)', stagger: 0.12, delay: 0.3 });
     if (!reduced) gsap.to(helmen, { y: -8, duration: 0.9, ease: 'sine.inOut', yoyo: true, repeat: -1, stagger: 0.18, delay: 1.4 });
     gsap.from($('.groot', s), { y: 30, opacity: 0, duration: 1, ease: 'expo.out' });
+    gsap.from($$('.namen li', s), { x: -40, opacity: 0, duration: 0.8, ease: 'expo.out', stagger: 0.12, delay: 0.4 });
     basis(s);
   },
   genre(s) {
