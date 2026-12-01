@@ -130,11 +130,20 @@ const anims = {
   dump(s) {
     bgDrift(s);
     gsap.from($('.groot', s), { y: 30, opacity: 0, duration: 1, ease: 'expo.out' });
-    const fotos = $$('.dump__foto', s);
-    const plek = [[-62, -58, -8], [-38, -46, 6], [-56, -40, -3], [-44, -54, 9], [-50, -48, -5]];
-    fotos.forEach((f, i) => gsap.set(f, { xPercent: plek[i][0], yPercent: plek[i][1], rotation: plek[i][2] }));
-    // de foto's vallen één voor één op de stapel
-    gsap.from(fotos, { y: -window.innerHeight, rotation: (i) => (i % 2 ? 35 : -35), duration: 0.9, ease: 'back.out(1.2)', stagger: 1.1, delay: 0.5 });
+    const dump = $('.dump', s);
+    const bronnen = $$('.dump__foto', dump).filter((f) => !f.dataset.kopie);
+    // eerdere kopieën opruimen, dan een snelle regen: steeds een andere foto op een andere plek
+    $$('.dump__foto[data-kopie]', dump).forEach((f) => f.remove());
+    bronnen.forEach((f) => { f.style.visibility = 'hidden'; });
+    const n = reduced ? bronnen.length : 14;
+    for (let i = 0; i < n; i++) {
+      const f = bronnen[i % bronnen.length].cloneNode();
+      f.dataset.kopie = '1'; f.alt = ''; f.style.visibility = 'visible';
+      dump.appendChild(f);
+      const x = -50 + (Math.random() - 0.5) * 70, y = -50 + (Math.random() - 0.5) * 46, r = (Math.random() - 0.5) * 34;
+      gsap.set(f, { xPercent: x, yPercent: y, rotation: r });
+      gsap.from(f, { y: -window.innerHeight * 0.9, rotation: r + (i % 2 ? 40 : -40), scale: 1.15, duration: 0.55, ease: 'back.out(1.1)', delay: 0.4 + i * 0.42 });
+    }
     basis(s);
   },
   genre(s) {

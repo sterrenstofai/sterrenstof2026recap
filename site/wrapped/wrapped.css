@@ -115,7 +115,7 @@ button { font: inherit; }
 
 /* achter de schermen */
 .dump { position: absolute; left: 0; right: 0; top: 24%; bottom: 96px; z-index: 2; }
-.dump__foto { position: absolute; left: 50%; top: 50%; width: 62%; aspect-ratio: 3 / 4; object-fit: cover; background: var(--vel); padding: 8px 8px 30px; box-shadow: 0 14px 34px rgba(16, 27, 51, .35); }
+.dump__foto { position: absolute; left: 50%; top: 50%; width: 54%; aspect-ratio: 3 / 4; object-fit: cover; background: var(--vel); padding: 8px 8px 30px; box-shadow: 0 14px 34px rgba(16, 27, 51, .35); }
 
 /* 7 · genre */
 .genre__woord { font-size: clamp(54px, 17vw, 92px); }
