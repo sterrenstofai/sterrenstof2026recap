@@ -85,3 +85,4 @@ Werkkaarten herzien: Binc eruit; Autogroep Twente schermvullend (staand fragment
 - Wrapped: namen van de bemanning (Marton Zukic, Thijs Mensink, Rajiv van Wijk, Dean de Worp, Simon Poelarends).
 - Jähnig + ter Braak: drie echte woningen van hun site (Schietbaanweg 127, Beukstraat 9, Atjehstraat 7) als eigen kaarten.
 - Sheltersuit: mockup van de poster in een abri aan een Amsterdamse gracht (Higgsfield, echte poster erin geplakt).
+- Wrapped: ingesproken bericht van Thijs (52 s) op de kaart "Een bericht van Thijs". Muziek pauzeert, ondertitels woord voor woord (uitgeschreven met faster-whisper, alleen interpunctie bijgewerkt), golfjes volgen de stem, kaart duurt zo lang als de opname.

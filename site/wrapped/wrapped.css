@@ -164,8 +164,12 @@ button { font: inherit; }
 .nummer__titel { font-size: clamp(40px, 12vw, 62px); }
 
 /* 11 · briefje */
-.briefje { background: var(--papier); padding: 26px 22px 24px; border: 1px solid var(--blauw); outline: 1px solid var(--blauw); outline-offset: 5px; max-width: 88%; }
-.briefje__tekst { margin: 6px 0 18px; font-size: 22px; font-weight: 500; line-height: 1.2; }
+.briefje { background: var(--papier); padding: 26px 22px 24px; width: 88%; border: 1px solid var(--blauw); outline: 1px solid var(--blauw); outline-offset: 5px; max-width: 88%; }
+.briefje__tekst { margin: 6px 0 18px; font-size: 24px; font-weight: 500; line-height: 1.2; min-height: 3.6em; display: block; text-align: center; }
+.geluid-aan[hidden] { display: none; }
+.briefje__tekst .wd { opacity: .22; transition: opacity .25s; }
+.briefje__tekst .wd.is-gezegd { opacity: 1; }
+.geluid-aan { display: block; margin: 0 auto 12px; background: var(--blauw); color: var(--vel); border: 0; border-radius: 999px; padding: 0 16px; min-height: 36px; cursor: pointer; }
 .golfje { display: flex; justify-content: center; align-items: center; gap: 4px; height: 40px; }
 .golfje i { width: 5px; height: 30%; background: var(--blauw); border-radius: 3px; }
 

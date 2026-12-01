@@ -215,12 +215,14 @@
     </section>
 
     <!-- 11 · bericht van Thijs -->
-    <section class="s s--creme" data-anim="bericht" aria-label="Een bericht van Thijs">
+    <section class="s s--creme" data-anim="bericht" data-duur="54" aria-label="Een bericht van Thijs">
       <div class="s__bg s__bg--hout"></div>
       <div class="s__in s__in--midden">
         <div class="briefje">
           <p class="mono s__label">Een bericht van Thijs</p>
-          <p class="briefje__tekst">[Ingesproken bericht van Thijs volgt]</p>
+          <p class="briefje__tekst" id="ondertitel" aria-live="off"></p>
+          <audio id="stem" src="/media/wrapped/bericht-thijs.m4a" preload="none"></audio>
+          <button class="mono geluid-aan" id="geluidAan" type="button" hidden>Tik voor geluid</button>
           <div class="golfje" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
         </div>
       </div>

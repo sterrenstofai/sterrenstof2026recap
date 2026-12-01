@@ -2,6 +2,7 @@
 // van Spotify Wrapped. Tik rechts = verder, links = terug, vasthouden = pauze.
 import './wrapped.css';
 import gsap from 'gsap';
+import ondertitels from './bericht-thijs.json';
 
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = (s, el = document) => el.querySelector(s);
@@ -153,7 +154,6 @@ const anims = {
   bericht(s) {
     bgDrift(s);
     gsap.from($('.briefje', s), { y: 60, rotation: -4, opacity: 0, duration: 1.2, ease: 'expo.out' });
-    if (!reduced) gsap.to($$('.golfje i', s), { height: () => `${30 + Math.random() * 70}%`, duration: 0.35, ease: 'sine.inOut', yoyo: true, repeat: -1, stagger: 0.05, repeatRefresh: true });
   },
   samen(s) {
     bgDrift(s);
@@ -162,6 +162,58 @@ const anims = {
     gsap.from($$('.einde > *', s), { y: 20, opacity: 0, duration: 0.8, ease: 'expo.out', stagger: 0.1, delay: 1.1 });
   },
 };
+
+/* ---------- de stem van Thijs ---------- */
+const stem = $('#stem');
+const ondertitel = $('#ondertitel');
+let muziekWasAan = false, analyser = null, golfData = null, regelNu = -1;
+function zetRegel(i) {
+  if (i === regelNu) return;
+  regelNu = i;
+  const r = ondertitels[i] || [];
+  ondertitel.innerHTML = r.map(([w]) => `<span class="wd">${w}</span>`).join(' ');
+}
+function volgStem() {
+  const t = stem.currentTime;
+  let i = ondertitels.findIndex((r, k) => t < (ondertitels[k + 1] ? ondertitels[k + 1][0][1] - 0.15 : 1e9));
+  if (i < 0) i = ondertitels.length - 1;
+  zetRegel(i);
+  $$('.wd', ondertitel).forEach((el, k) => el.classList.toggle('is-gezegd', ondertitels[i][k][1] <= t + 0.05));
+  // golfjes op de echte stem
+  const staven = $$('.golfje i');
+  if (analyser) {
+    analyser.getByteFrequencyData(golfData);
+    staven.forEach((st, k) => { const v = golfData[2 + k * 3] / 255; st.style.height = `${18 + v * 82}%`; });
+  } else if (!stem.paused) {
+    staven.forEach((st, k) => { st.style.height = `${25 + Math.abs(Math.sin(t * 9 + k)) * 60}%`; });
+  }
+}
+function maakAnalyser() {
+  if (analyser) return;
+  try {
+    const ac = new (window.AudioContext || window.webkitAudioContext)();
+    const bron = ac.createMediaElementSource(stem);
+    analyser = ac.createAnalyser(); analyser.fftSize = 128;
+    golfData = new Uint8Array(analyser.frequencyBinCount);
+    bron.connect(analyser); analyser.connect(ac.destination);
+    if (ac.state === 'suspended') ac.resume();
+  } catch (e) { analyser = null; }
+}
+function speelStem() {
+  if (speler) { muziekWasAan = true; try { speler.pause(); } catch (e) {} }
+  stem.currentTime = 0;
+  regelNu = -1; zetRegel(0);
+  const p = stem.play();
+  if (p) p.then(() => { $('#geluidAan').hidden = true; }).catch(() => { $('#geluidAan').hidden = false; });
+}
+function stopStem() {
+  if (!stem.paused) stem.pause();
+  if (muziekWasAan && speler) { try { speler.resume(); } catch (e) {} }
+  muziekWasAan = false;
+}
+$('#geluidAan').addEventListener('click', () => { maakAnalyser(); stem.play().then(() => { $('#geluidAan').hidden = true; }).catch(() => {}); });
+// de kaart duurt zo lang als de opname
+stem.addEventListener('loadedmetadata', () => { $('#stem').closest('.s').dataset.duur = String(Math.ceil(stem.duration + 1.5)); });
 
 /* ---------- besturing ---------- */
 let idx = -1, tijd = 0, gepauzeerd = false, bezig = false, ctx = null;
@@ -205,6 +257,7 @@ function toon(n, punt) {
   slides.forEach((s) => { if (s !== nieuw) s.setAttribute('aria-hidden', 'true'); });
   zetBalken(idx, 0);
   speelVideo(nieuw);
+  if (nieuw.contains(stem)) speelStem(); else stopStem();
 }
 
 function volgende(punt) { if (idx < slides.length - 1) toon(idx + 1, punt); }
@@ -217,12 +270,14 @@ function pauze(aan) {
   if (aan) gsap.globalTimeline.pause(); else gsap.globalTimeline.resume();
   const v = slides[idx] && $('video', slides[idx]);
   if (v) { if (aan) v.pause(); else v.play().catch(() => {}); }
-  if (speler) { if (aan) speler.pause(); else speler.resume(); }
+  if (slides[idx] && slides[idx].contains(stem)) { if (aan) stem.pause(); else stem.play().catch(() => {}); }
+  else if (speler) { if (aan) speler.pause(); else speler.resume(); }
 }
 
 // klok: de balk loopt vol, dan door naar de volgende kaart
 let vorigeT = performance.now();
 function klok(t) {
+  if (slides[idx] && slides[idx].contains(stem)) volgStem();
   const dt = Math.min(0.1, (t - vorigeT) / 1000);
   vorigeT = t;
   const s = slides[idx], d = s ? duur(s) : 0;
@@ -260,6 +315,9 @@ $('#pauze').addEventListener('click', () => pauze(!gepauzeerd));
 // start: muziek aan en de eerste kaart
 $('#start').addEventListener('click', (e) => {
   if (speler) { try { speler.play(); } catch (err) { /* de speler blijft zichtbaar om zelf te starten */ } }
+  // iOS: geluid mag alleen na een tik, dus de stem hier alvast stil 'aanzetten'
+  stem.preload = 'auto'; stem.muted = true; stem.play().then(() => { stem.pause(); stem.muted = false; stem.currentTime = 0; }).catch(() => { stem.muted = false; });
+  maakAnalyser();
   toon(1, { x: e.clientX, y: e.clientY });
 });
 
