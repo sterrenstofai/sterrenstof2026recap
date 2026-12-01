@@ -50,11 +50,34 @@ const h1 = $('.opening__h1');
 /* ---------- intro ---------- */
 // Opbouw zoals gemeten in de referentie: alles op 0,75x snelheid.
 // Startscherm weg (0,6 s) -> onthulling (6 s) -> titel via masker vanaf 25%.
+// Startscherm: de tunnel draait al. Na de klik vaart de boot het licht in;
+// als het scherm helemaal crème is, begint de opening.
+if (golf && !reduced && !params.has('direct')) {
+  golf.state.scene = 'tunnel';
+  // boot en sterren delen hun materiaal met de opening; op het startscherm zichtbaar
+  REVEAL.echt.value = 2; REVEAL.kopie.value = 2;
+}
+
 function intro() {
   $('#enter').style.pointerEvents = 'none';
+  if (!golf) { opening(); return; }
+  gsap.timeline()
+    .to('.intro__in', { scale: 0.9, opacity: 0, duration: 0.6, ease: 'power2.in' }, 0)
+    .to(golf.tunnel, { snelheid: 4, duration: 0.8, ease: 'power2.in' }, 0)
+    .to(golf.tunnel, { uit: 1, duration: 1.4, ease: 'power2.in' }, 0.1)
+    .add(() => {
+      golf.state.scene = 'opening';
+      REVEAL.echt.value = -1; REVEAL.kopie.value = -1; // de opening onthult zichzelf weer
+      golf.tunnel.uit = 0;
+      golf.tunnel.snelheid = 1;
+      opening();
+    });
+}
+
+function opening() {
   const tl = gsap.timeline({ defaults: { ease: 'expo.out' } }).timeScale(0.75);
   tl.to('#intro', {
-    autoAlpha: 0, scale: 1.1, duration: 0.6, ease: 'power2.inOut',
+    autoAlpha: 0, duration: 0.6, ease: 'power2.inOut',
     onComplete: () => $('#intro').remove(),
   });
   const r = gsap.timeline({ defaults: { duration: 6, ease: 'power4.out' } });
@@ -299,14 +322,14 @@ function setupSlo() {
     gsap.set(lijn, { strokeDashoffset: omtrek });
     const kop = SplitText.create('#slo-kop', { type: 'words, chars' });
     gsap.set([kop.chars, blok.querySelector('.index__nr')], { opacity: 0 });
-    gsap.set([blok.querySelector('.kaart__kicker'), blok.querySelector('.moment__regel')], { opacity: 0, y: 12 });
+    gsap.set([blok.querySelector('.kaart__kicker'), ...blok.querySelectorAll('.moment__regel')], { opacity: 0, y: 12 });
     gsap.timeline({ scrollTrigger: { trigger: blok, start: 'top 80%' } })
       .to(lijn, { strokeDashoffset: 0, duration: 2, ease: 'power3.inOut' }, 0)
       .from(blok.querySelector('.index__svg'), { rotation: -360, duration: 2, ease: 'power3.inOut', transformOrigin: '50% 50%' }, 0)
       .to(blok.querySelector('.index__nr'), { opacity: 1, duration: 0.8 }, 1)
       .to(blok.querySelector('.kaart__kicker'), { opacity: 1, y: 0, duration: 1.2, ease: 'power3.out' }, 0.5)
       .to(kop.chars, { opacity: 1, duration: 2, ease: 'power1.out', stagger: 0.02 }, 0.7)
-      .to(blok.querySelector('.moment__regel'), { opacity: 1, y: 0, duration: 1.6, ease: 'power3.out' }, 1.4);
+      .to(blok.querySelectorAll('.moment__regel'), { opacity: 1, y: 0, duration: 1.6, ease: 'power3.out', stagger: 0.2 }, 1.4);
 
     // het echte werk opent zich van onder naar boven
     gsap.utils.toArray('#slo-werk .werk__media').forEach((m, i) => {
@@ -337,14 +360,14 @@ function momentTekst(sectie) {
   gsap.set(lijn, { strokeDashoffset: omtrek });
   const kop = SplitText.create(blok.querySelector('.moment__kop'), { type: 'words, chars' });
   gsap.set([kop.chars, blok.querySelector('.index__nr')], { opacity: 0 });
-  gsap.set([blok.querySelector('.kaart__kicker'), blok.querySelector('.moment__regel')], { opacity: 0, y: 12 });
+  gsap.set([blok.querySelector('.kaart__kicker'), ...blok.querySelectorAll('.moment__regel')], { opacity: 0, y: 12 });
   gsap.timeline({ scrollTrigger: { trigger: blok, start: 'top 80%' } })
     .to(lijn, { strokeDashoffset: 0, duration: 2, ease: 'power3.inOut' }, 0)
     .from(blok.querySelector('.index__svg'), { rotation: -360, duration: 2, ease: 'power3.inOut', transformOrigin: '50% 50%' }, 0)
     .to(blok.querySelector('.index__nr'), { opacity: 1, duration: 0.8 }, 1)
     .to(blok.querySelector('.kaart__kicker'), { opacity: 1, y: 0, duration: 1.2, ease: 'power3.out' }, 0.5)
     .to(kop.chars, { opacity: 1, duration: 2, ease: 'power1.out', stagger: 0.02 }, 0.7)
-    .to(blok.querySelector('.moment__regel'), { opacity: 1, y: 0, duration: 1.6, ease: 'power3.out' }, 1.4);
+    .to(blok.querySelectorAll('.moment__regel'), { opacity: 1, y: 0, duration: 1.6, ease: 'power3.out', stagger: 0.2 }, 1.4);
 }
 function werkOpent(sectie) {
   if (reduced) return;

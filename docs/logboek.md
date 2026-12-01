@@ -76,3 +76,6 @@ Werkkaarten herzien: Binc eruit; Autogroep Twente schermvullend (staand fragment
 - Logo vervangt het sterretje bovenin (data-merk="logo"; terug met "ster"). Titel weer tekst (data-titel="tekst"). Op de telefoon is de Wrapped-knop rechtsboven een rond icoon.
 - Kaart 01: kopje "Een golf van vernieuwing en verandering"; nieuwe tekst van Thijs, met 110% groei van het klantenbestand.
 - Tunnel: eerste woord stond nog op "AI." in de HTML; nu Verandering > Vernieuwing > AI > Samen erdoorheen.
+- Logo terug naar alleen het startscherm; sterretje bovenin terug (data-merk="ster").
+- Startscherm is nu de tunnel: je kijkt over de bemanning de golf in, logo en "Stap aan boord" staan in het licht. Na de klik vaart de boot het licht in en begint de opening vanuit crème.
+- 03 SLO: nieuwe tekst van Thijs, uitgeschreven (zonder nieuwe feiten).
