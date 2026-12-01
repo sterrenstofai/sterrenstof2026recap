@@ -11,6 +11,9 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const slides = $$('.s');
 const podium = $('#podium');
 const STANDAARD = 6.5; // seconden per kaart
+// ?export: elke kaart los opnemen als video voor Instagram (zonder bediening en overgangen)
+const exportModus = new URLSearchParams(location.search).has('export');
+if (exportModus) document.documentElement.classList.add('is-export');
 
 /* ---------- voortgangsbalken ---------- */
 const balken = $('#balken');
@@ -26,10 +29,12 @@ let speler = null;
 window.onSpotifyIframeApiReady = (api) => {
   api.createController($('#spotify'), { uri: 'spotify:track:7D5vAulNfrQV6xEwzgH0OF', width: '100%', height: 80 }, (c) => { speler = c; });
 };
-const sp = document.createElement('script');
-sp.src = 'https://open.spotify.com/embed/iframe-api/v1';
-sp.async = true;
-document.body.appendChild(sp);
+if (!exportModus) {
+  const sp = document.createElement('script');
+  sp.src = 'https://open.spotify.com/embed/iframe-api/v1';
+  sp.async = true;
+  document.body.appendChild(sp);
+}
 
 /* ---------- animaties per kaart ---------- */
 const tellen = (el, duur = 1.8, vertraging = 0.2) => {
@@ -222,6 +227,7 @@ function speelStem() {
   if (speler) { muziekWasAan = true; try { speler.pause(); } catch (e) {} }
   stem.currentTime = 0;
   regelNu = -1; zetRegel(0);
+  if (exportModus) return; // bij exporteren zet de opname de tijd zelf
   const p = stem.play();
   if (p) p.then(() => { $('#geluidAan').hidden = true; }).catch(() => { $('#geluidAan').hidden = false; });
 }
@@ -246,7 +252,7 @@ const laadVideo = (s) => { const v = s && $('video', s); if (v && !v.src) { v.sr
 function speelVideo(s) {
   $$('video').forEach((v) => { if (!s.contains(v)) v.pause(); });
   const v = laadVideo(s);
-  if (v) { v.currentTime = 0; v.play().catch(() => {}); }
+  if (v) { v.currentTime = 0; if (!exportModus) v.play().catch(() => {}); }
   laadVideo(slides[slides.indexOf(s) + 1]); // alvast de volgende
 }
 
@@ -262,7 +268,7 @@ function toon(n, punt) {
   const bg = $('.s__bg', nieuw);
   if (bg) $('#achter').style.backgroundImage = getComputedStyle(bg).backgroundImage;
   ctx = gsap.context(() => { if (!reduced && anims[nieuw.dataset.anim]) anims[nieuw.dataset.anim](nieuw); }, nieuw);
-  if (oud && oud !== nieuw && !reduced) {
+  if (oud && oud !== nieuw && !reduced && !exportModus) {
     // overgang: een cirkel opent vanaf de plek waar getikt is
     const r = podium.getBoundingClientRect();
     const x = punt ? ((punt.x - r.left) / r.width) * 100 : 80, y = punt ? ((punt.y - r.top) / r.height) * 100 : 50;
@@ -300,7 +306,7 @@ function klok(t) {
   const dt = Math.min(0.1, (t - vorigeT) / 1000);
   vorigeT = t;
   const s = slides[idx], d = s ? duur(s) : 0;
-  if (s && d > 0 && !gepauzeerd && !bezig) {
+  if (s && d > 0 && !gepauzeerd && !bezig && !exportModus) {
     tijd += dt;
     zetBalken(idx, Math.min(1, tijd / d));
     if (tijd >= d) volgende();
@@ -363,4 +369,5 @@ $('#opnieuw').addEventListener('click', () => toon(1));
 
 toon(0);
 requestAnimationFrame(klok);
+if (exportModus) window.wrappedExport = { toon, slides, duur };
 

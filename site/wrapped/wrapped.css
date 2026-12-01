@@ -197,3 +197,16 @@ button { font: inherit; }
 .muziek iframe { display: block; border: 0; }
 
 @media (prefers-reduced-motion: reduce) { .achter { transition: none; } }
+
+/* exporteren naar losse video's (?export) */
+.is-export .balken, .is-export .knopje, .is-export .muziek, .is-export .geluid-aan,
+.is-export #start, .is-export .start__titel ~ .s__klein, .is-export .einde { display: none !important; }
+.is-export .achter { display: none; }
+.is-export .podium { inset: 0; left: 0; top: 0; transform: none; width: 100vw; height: 100vh; aspect-ratio: auto; border-radius: 0; box-shadow: none; }
+/* Instagram legt bovenin het profiel en onderin het reactieveld over de story: inhoud daarbinnen houden */
+.is-export .kop { display: none; }
+.is-export .s__in { padding: 140px 30px 190px; }
+.is-export .s__in--boven { padding-top: 150px; }
+.is-export .werk__onder { bottom: 190px; }
+.is-export .werk--vol::after { background: linear-gradient(transparent 40%, rgba(16, 27, 51, .85) 78%); }
+.is-export .dump { top: 31%; bottom: 190px; }
