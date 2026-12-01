@@ -138,6 +138,13 @@ main { position: relative; z-index: 1; }
 }
 .mbr { display: none; }
 
+/* titel als logo of als tekst (schakelaar: data-titel op #titelblok) */
+.titel-logo { display: none; width: clamp(240px, 30vw, 480px); height: auto; margin: 6px auto 0; }
+[data-titel="logo"] .titel-logo { display: block; }
+[data-titel="logo"] .titel-tekst { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+[data-titel="logo"] .opening__h1 { margin-right: auto; }
+[data-titel="logo"] .alleen-tekst, [data-titel="tekst"] .alleen-logo { display: none; }
+
 /* ---------- tekstkaart ---------- */
 .kaart {
   position: relative; z-index: 2;

@@ -49,9 +49,14 @@
   <main>
     <!-- 1. Opening: transparant, hier kijk je naar het canvas -->
     <section class="opening" id="opening" aria-labelledby="titel">
-      <div class="opening__titel" id="titelblok">
-        <p class="mono opening__kicker">Het jaar van Sterrenstof</p>
-        <h1 id="titel" class="opening__h1">Twaalf gezichten<br class="mbr"> op 2026</h1>
+      <!-- Titel: data-titel="logo" toont het Sterrenstof-logo, data-titel="tekst" de oude titel.
+           Terugzetten = hier "tekst" invullen. Vergelijken kan ook met ?titel=tekst of ?titel=logo. -->
+      <div class="opening__titel" id="titelblok" data-titel="logo">
+        <p class="mono opening__kicker"><span class="alleen-tekst">Het jaar van Sterrenstof</span><span class="alleen-logo">Twaalf gezichten op 2026</span></p>
+        <h1 id="titel" class="opening__h1">
+          <span class="titel-tekst">Twaalf gezichten<br class="mbr"> op 2026</span>
+          <img class="titel-logo" src="/sterrenstof-logo.svg" alt="" width="266" height="25">
+        </h1>
       </div>
       <p class="sr">Een golf in houtsnedestijl torent op. Ervoor roeit een boot met vijf astronauten. Ver weg staat een kleine berg onder een rode zon.</p>
     </section>

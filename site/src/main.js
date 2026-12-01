@@ -44,6 +44,8 @@ window.addEventListener('pointermove', (e) => {
 const masker = (el, a, b) => el.style.setProperty('--mask', `linear-gradient(-15deg, transparent ${a}%, black ${b}%)`);
 const kicker = $('.opening__kicker');
 const h1 = $('.opening__h1');
+// titel vergelijken via de url: ?titel=tekst of ?titel=logo
+{ const t = new URLSearchParams(location.search).get('titel'); if (t === 'tekst' || t === 'logo') $('#titelblok').dataset.titel = t; }
 
 /* ---------- intro ---------- */
 // Opbouw zoals gemeten in de referentie: alles op 0,75x snelheid.
