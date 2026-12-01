@@ -311,7 +311,8 @@ main { position: relative; z-index: 1; }
 .werk__duo .werk__stuk:last-child { margin-top: 16svh; }
 .werk__media--poster { aspect-ratio: 3432 / 4989; }
 .werk__media--story { aspect-ratio: 9 / 16; }
-.werk__duo--ss { grid-template-columns: 0.8fr 1.25fr; max-width: 1240px; align-items: center; }
+.werk__duo--ss { grid-template-columns: 0.8fr 1.25fr 0.8fr; max-width: 1440px; align-items: center; gap: 36px; }
+.werk__duo--ss .werk__stuk--poster { margin-top: 18svh; }
 .werk__duo--ss .werk__stuk:last-child { margin-top: 0; }
 .werk__media--abri { aspect-ratio: 1200 / 1607; box-shadow: 0 30px 80px rgba(0, 0, 0, .35); }
 
@@ -413,6 +414,7 @@ main { position: relative; z-index: 1; }
   .werk__stuk--b { margin-left: auto; }
   .werk__duo { grid-template-columns: 1fr; gap: 28px; }
   .werk__raster--jtb { grid-template-columns: 1fr; }
+  .werk__duo--ss .werk__stuk--poster { margin-top: 0; width: 82%; margin-left: auto; }
   .werk__raster--jtb .werk__stuk:last-child { margin-top: 0; }
   .merken { padding: 12svh 22px 10svh; }
   .story-link { padding: 0 5px; right: 14px; }
