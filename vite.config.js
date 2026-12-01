@@ -17,7 +17,6 @@ export default defineConfig({
       },
     },
   },
-  preview: { allowedHosts: ['wrapped.sterrenstof.ai'] }, // lokaal testen van het eigen domein
   server: {
     host: true,
     fs: { allow: ['..'] }, // lettertypes staan in assets/fonts
