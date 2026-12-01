@@ -355,10 +355,15 @@ main { position: relative; z-index: 1; }
 .slot__vraag { margin: 18px 0 0; font-weight: 500; font-size: clamp(44px, 5vw, 80px); line-height: 1; letter-spacing: -.03em; }
 .slot__knoppen { margin-top: 26px; display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
 .knop { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 24px; border-radius: 999px; font: 500 15px/1 var(--sans); text-decoration: none; cursor: pointer; background: var(--vel); color: var(--blauw); border: 1px solid var(--vel); transition: background .3s, color .3s; }
-.knop--licht { background: transparent; color: var(--vel); }
+.knop--licht { background: rgba(31, 63, 122, .85); color: var(--vel); }
 .knop:hover, .knop:focus-visible { background: var(--rood); border-color: var(--rood); color: var(--vel); outline: none; }
 
-.werk__raster--jtb { grid-template-columns: 2.2fr 1fr; align-items: end; }
+.werk__raster--jtb { grid-template-columns: 1fr 1fr; align-items: start; gap: 28px 32px; }
+.werk__raster--jtb .werk__stuk:last-child { margin-top: 12svh; }
+.browser { border-radius: 10px; overflow: hidden; background: var(--inkt); box-shadow: 0 24px 60px rgba(16, 27, 51, .25); border: 1px solid rgba(16, 27, 51, .4); }
+.browser__balk { display: flex; gap: 6px; padding: 9px 12px; background: #e7dcc3; }
+.browser__balk i { width: 9px; height: 9px; border-radius: 50%; background: rgba(31, 63, 122, .35); }
+.werk__media--site { aspect-ratio: 16 / 10; border-radius: 0 !important; }
 .werk__stuk--breed { margin: 0; }
 .werk__stuk--tel { margin: 0 0 8svh; }
 .werk__media--vrij { aspect-ratio: auto; }
@@ -387,7 +392,7 @@ main { position: relative; z-index: 1; }
   .werk__stuk--b { margin-left: auto; }
   .werk__duo { grid-template-columns: 1fr; gap: 28px; }
   .werk__raster--jtb { grid-template-columns: 1fr; }
-  .werk__stuk--tel { width: 70%; margin: 0 0 0 auto; }
+  .werk__raster--jtb .werk__stuk:last-child { margin-top: 0; }
   .merken { padding: 12svh 22px 10svh; }
   .story-link { padding: 0 5px; right: 14px; }
   .story-link__woord { display: none; }

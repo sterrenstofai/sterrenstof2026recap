@@ -79,3 +79,5 @@ Werkkaarten herzien: Binc eruit; Autogroep Twente schermvullend (staand fragment
 - Logo terug naar alleen het startscherm; sterretje bovenin terug (data-merk="ster").
 - Startscherm is nu de tunnel: je kijkt over de bemanning de golf in, logo en "Stap aan boord" staan in het licht. Na de klik vaart de boot het licht in en begint de opening vanuit crème.
 - 03 SLO: nieuwe tekst van Thijs, uitgeschreven (zonder nieuwe feiten).
+- Jähnig + ter Braak: kop "Een makelaar die slim luistert." en nieuwe tekst. Echt werk: twee opnames van hun homepage (AI-modus en Traditioneel), in een browserkader, in plaats van de schermbeelden.
+- Slot: "Wat is jouw uitdaging voor 2027?"
