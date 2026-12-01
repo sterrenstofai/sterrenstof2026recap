@@ -30,9 +30,10 @@
 
   <!-- Vaste elementen -->
   <header class="frame" aria-label="Sterrenstof">
-    <a class="frame__mark" href="https://sterrenstof.ai/" aria-label="Naar sterrenstof.ai"><span class="stamp" aria-hidden="true"></span></a>
+    <!-- data-merk="logo" toont het woordmerk, data-merk="ster" het rode sterretje (terugzetten = "ster") -->
+    <a class="frame__mark" href="https://sterrenstof.ai/" aria-label="Naar sterrenstof.ai" data-merk="logo"><span class="stamp" aria-hidden="true"></span><img class="frame__logo" src="/sterrenstof-logo.svg" alt="" width="266" height="25"></a>
   </header>
-  <a class="story-link mono" href="/wrapped/">Wrapped <span class="story-link__rond" aria-hidden="true"></span></a>
+  <a class="story-link mono" href="/wrapped/" aria-label="Wrapped: ons jaar als story"><span class="story-link__woord">Wrapped</span> <span class="story-link__rond" aria-hidden="true"></span></a>
   <nav class="momenten" aria-label="Momenten">
     <span class="mono">Momenten</span>
     <ol class="momenten__stippen">
@@ -51,7 +52,7 @@
     <section class="opening" id="opening" aria-labelledby="titel">
       <!-- Titel: data-titel="logo" toont het Sterrenstof-logo, data-titel="tekst" de oude titel.
            Terugzetten = hier "tekst" invullen. Vergelijken kan ook met ?titel=tekst of ?titel=logo. -->
-      <div class="opening__titel" id="titelblok" data-titel="logo">
+      <div class="opening__titel" id="titelblok" data-titel="tekst">
         <p class="mono opening__kicker"><span class="alleen-tekst">Het jaar van Sterrenstof</span><span class="alleen-logo">Twaalf gezichten op 2026</span></p>
         <h1 id="titel" class="opening__h1">
           <span class="titel-tekst">Twaalf gezichten<br class="mbr"> op 2026</span>
@@ -68,8 +69,8 @@
           <svg class="index__svg" viewBox="0 0 60 60"><circle class="index__lijn" cx="30" cy="30" r="28" /></svg>
           <span class="index__nr">01</span>
         </span>
-        <p class="mono kaart__kicker" id="kaart-kop">De golf</p>
-        <p class="kaart__citaat" id="citaat">2026 was een golf van verandering en vernieuwing. Wij voeren er met z’n vijven middenin.</p>
+        <p class="mono kaart__kicker" id="kaart-kop">Een golf van vernieuwing en verandering</p>
+        <p class="kaart__citaat" id="citaat">2026 was een geweldig innovatief jaar voor Sterrenstof. We vonden onszelf opnieuw uit, integreerden nieuwe technieken, mochten nieuwe collega’s verwelkomen en zagen ons klantenbestand met 110% groeien. Scroll verder en we nemen je kort mee langs de highlights van een prachtig mooi jaar.</p>
       </div>
     </section>
 
@@ -118,7 +119,7 @@
       <div class="reis__plak">
         <div class="reis__midden">
           <p class="mono reis__label">In de golf</p>
-          <p class="reis__woord" id="reisWoord">AI.</p>
+          <p class="reis__woord" id="reisWoord">Verandering.</p>
         </div>
       </div>
       <p class="sr">De bemanning roeit door de holle buis van de golf naar het licht. Gouden sterren tuimelen voorbij.</p>

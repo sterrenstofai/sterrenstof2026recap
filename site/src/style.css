@@ -93,6 +93,10 @@ body.is-locked { overflow: hidden; height: 100svh; }
 /* ---------- vaste elementen ---------- */
 .frame { position: fixed; top: max(18px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 30; opacity: 0; }
 .frame__mark { display: block; padding: 5px; }
+.frame__logo { display: none; width: clamp(120px, 11vw, 160px); height: auto; }
+.frame__mark[data-merk="logo"] { padding: 10px 5px; }
+.frame__mark[data-merk="logo"] .frame__logo { display: block; }
+.frame__mark[data-merk="logo"] .stamp { display: none; }
 .momenten {
   position: fixed; left: 22px; bottom: max(22px, env(safe-area-inset-bottom)); z-index: 30;
   display: flex; align-items: center; gap: 12px; color: var(--vel); opacity: 0;
@@ -163,10 +167,10 @@ main { position: relative; z-index: 1; }
 .kaart__citaat {
   margin: 0;
   font-weight: 400;
-  font-size: clamp(28px, 3.6vw, 54px);
-  line-height: 1.16;
-  letter-spacing: -.015em;
-  max-width: 16em;
+  font-size: clamp(24px, 2.5vw, 38px);
+  line-height: 1.24;
+  letter-spacing: -.01em;
+  max-width: 24em;
   text-wrap: balance;
 }
 
@@ -364,7 +368,7 @@ main { position: relative; z-index: 1; }
   .opening__h1 { font-size: 20px; letter-spacing: .32em; margin-right: -.32em; line-height: 1.7; }
   .mbr { display: inline; }
   .kaart { padding: 96px 22px 200px; }
-  .kaart__citaat { font-size: 29px; }
+  .kaart__citaat { font-size: 22px; }
   .moment__tekst { left: 16px; right: 16px; top: 7svh; align-items: center; text-align: center; padding: 24px 20px 26px; }
   .moment__kop { font-size: 38px; }
   .werk { padding: 10svh 22px 14svh; }
@@ -376,6 +380,9 @@ main { position: relative; z-index: 1; }
   .werk__raster--jtb { grid-template-columns: 1fr; }
   .werk__stuk--tel { width: 70%; margin: 0 0 0 auto; }
   .merken { padding: 12svh 22px 10svh; }
+  .story-link { padding: 0 5px; right: 14px; }
+  .story-link__woord { display: none; }
+  .frame__logo { width: 112px; }
   .wal { padding: 12svh 22px 14svh; }
   .uitje { grid-template-columns: 1fr; grid-template-areas: 'datum' 'naam' 'extra' 'beelden' 'ph'; }
   .uitje__datum { margin: 0 0 10px; }
