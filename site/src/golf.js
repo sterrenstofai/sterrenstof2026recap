@@ -72,7 +72,7 @@ export const REVEAL = {
   abriKopie: { value: -1 },
   skeletEcht: { value: -1 }, // en het houten skelet van Explorius
   skeletKopie: { value: -1 },
-  kaartEcht: { value: -1 },  // en de woningkaarten van Jähnig + ter Braak
+  kaartEcht: { value: -1 },  // en de woningkaarten van Jähnig + Ter Braak
   kaartKopie: { value: -1 },
 };
 const revealChunk = /* glsl */ `
@@ -1386,7 +1386,7 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
     renderer.render(postScene, postCam);
   }
 
-  /* ---------------- 06 · woningkaarten (Jähnig + ter Braak) ---------------- */
+  /* ---------------- 06 · woningkaarten (Jähnig + Ter Braak) ---------------- */
   // Drie woningkaarten zweven boven het landschap. De bovenste swipet om de
   // beurt naar rechts (bewaren) en naar links (past niet), zoals op hun site.
   const kaarten = { scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(30, 1, 1, 900), draai: Math.PI * 0.5, schaal: 0.7, scroll: 0, aan: 0 };

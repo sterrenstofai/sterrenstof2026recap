@@ -352,7 +352,7 @@ function setupSlo() {
     });
   }
   // video's in het echte werk spelen alleen als ze in beeld zijn
-  for (const video of document.querySelectorAll('.werk video')) {
+  for (const video of document.querySelectorAll('.werk video, .uitje video')) {
   ScrollTrigger.create({
     trigger: video, start: 'top bottom', end: 'bottom top',
     onToggle: (self) => {
@@ -430,7 +430,7 @@ function setupExplorius() {
   momentTekst('#explorius');
 }
 
-/* ---------- 06 · Jähnig + ter Braak ---------- */
+/* ---------- 06 · Jähnig + Ter Braak ---------- */
 function setupJtb() {
   const k = golf && golf.kaarten;
   if (reduced || !k) {
