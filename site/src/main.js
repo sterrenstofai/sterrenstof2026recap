@@ -356,10 +356,28 @@ function setupSlo() {
   ScrollTrigger.create({
     trigger: video, start: 'top bottom', end: 'bottom top',
     onToggle: (self) => {
-      if (self.isActive && !reduced) { video.preload = 'auto'; video.play().catch(() => {}); } else video.pause();
+      if (self.isActive && !reduced) { video.preload = 'auto'; video.play().catch(() => {}); } else { video.pause(); video.muted = true; }
     },
   });
   }
+}
+
+/* ---------- video met geluid: aanwijzen (muis) of tikken (telefoon) ---------- */
+for (const blok of document.querySelectorAll('.uitje__video')) {
+  const v = blok.querySelector('video'), knop = blok.querySelector('.uitje__geluid');
+  let vast = false; // na een klik blijft het geluid aan, ook als de muis weggaat
+  const toon = () => { knop.setAttribute('aria-pressed', String(!v.muted)); knop.querySelector('.uitje__geluid-tekst').textContent = v.muted ? 'Geluid uit' : 'Geluid aan'; };
+  const zet = (aan) => {
+    v.muted = !aan;
+    // zonder eerdere klik op de pagina mag de browser geen geluid afspelen: dan stil verder
+    if (aan) v.play().catch(() => { v.muted = true; v.play().catch(() => {}); });
+  };
+  v.addEventListener('volumechange', toon);
+  if (window.matchMedia('(hover: hover)').matches) {
+    blok.addEventListener('mouseenter', () => zet(true));
+    blok.addEventListener('mouseleave', () => { if (!vast) zet(false); });
+  }
+  knop.addEventListener('click', () => { vast = v.muted; zet(v.muted); });
 }
 
 /* ---------- tekst van een moment: cirkel tekent zich, kop per letter ---------- */

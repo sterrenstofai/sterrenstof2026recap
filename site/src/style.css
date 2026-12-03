@@ -353,6 +353,10 @@ main { position: relative; z-index: 1; }
 .uitje__beeld { display: block; width: 52%; height: auto; border-radius: 4px; }
 .uitje__beeld--staand { width: 24%; margin-top: 10svh; }
 .uitje__beeld--solo { width: 30%; max-width: 360px; margin-top: 0; }
+.uitje__video { position: relative; }
+.uitje__video .uitje__beeld { width: 100%; }
+.uitje__geluid { position: absolute; left: 10px; bottom: 10px; display: inline-flex; gap: 6px; align-items: center; padding: 7px 11px; border: 0; border-radius: 999px; background: rgba(16, 27, 51, .72); color: var(--vel, #fbf6ea); cursor: pointer; font-size: 10px; }
+.uitje__geluid[aria-pressed="true"] { background: var(--rood, #ec534d); }
 
 /* ---------- achter de schermen: polaroids ---------- */
 .schermen { max-width: 1240px; margin: 0 auto 14svh; }
