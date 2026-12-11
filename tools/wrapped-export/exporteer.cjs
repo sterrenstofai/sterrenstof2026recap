@@ -15,6 +15,8 @@ const slug = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').rep
   const p = await ctx.newPage();
   const fouten = []; p.on('pageerror', (e) => fouten.push(e.message));
   await p.clock.install({ time: 0 });
+  // klok stilzetten: anders loopt de echte tijd mee terwijl een screenshot wordt gemaakt
+  await p.clock.pauseAt(1000);
   await p.goto('http://localhost:4173/wrapped/?export', { waitUntil: 'networkidle' });
   await p.evaluate(() => document.fonts.ready);
   const kaarten = await p.evaluate(() => wrappedExport.slides.map((s) => s.getAttribute('aria-label')));
