@@ -398,7 +398,7 @@ main { position: relative; z-index: 1; }
 
 .knop--rood { background: var(--rood); border-color: var(--rood); color: var(--vel); }
 .story-link { position: fixed; right: 20px; top: max(20px, env(safe-area-inset-top)); z-index: 30; display: inline-flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 6px 0 14px; border-radius: 999px; background: var(--papier); color: var(--blauw); text-decoration: none; border: 1px solid var(--blauw); opacity: 0; }
-.story-link__rond { width: 28px; height: 28px; border-radius: 50%; background: url('/merkteken.svg') center / 60% no-repeat, var(--blauw); }
+.story-link__rond { width: 28px; height: 28px; border-radius: 50%; background: var(--rood); }
 
 /* ---------- volgend moment ---------- */
 .volgende { position: relative; z-index: 3; min-height: 100svh; display: grid; place-items: center; background: var(--papier); color: var(--blauw); }
@@ -422,8 +422,8 @@ main { position: relative; z-index: 1; }
   .werk__duo--ss .werk__stuk--poster { margin-top: 0; width: 82%; margin-left: auto; }
   .werk__raster--jtb .werk__stuk:last-child { margin-top: 0; }
   .merken { padding: 12svh 22px 10svh; }
-  .story-link { padding: 0 5px; right: 14px; }
-  .story-link__woord { display: none; }
+  .story-link { padding: 0 5px 0 12px; right: 14px; gap: 8px; }
+  .story-link__woord { font-size: 11px; }
   .frame__logo { width: 112px; }
   .wal { padding: 12svh 22px 14svh; }
   .schermen__tafel { height: auto; display: flex; gap: 14px; overflow-x: auto; padding: 10px 4px 28px; scroll-snap-type: x mandatory; }
