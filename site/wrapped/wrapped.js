@@ -2,7 +2,7 @@
 // van Spotify Wrapped. Tik rechts = verder, links = terug, vasthouden = pauze.
 import './wrapped.css';
 import gsap from 'gsap';
-import ondertitels from './bericht-thijs.json';
+import ondertitels from './bericht-sterrenstof.json';
 
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = (s, el = document) => el.querySelector(s);
@@ -140,14 +140,14 @@ const anims = {
     // eerdere kopieën opruimen, dan een snelle regen: steeds een andere foto op een andere plek
     $$('.dump__foto[data-kopie]', dump).forEach((f) => f.remove());
     bronnen.forEach((f) => { f.style.visibility = 'hidden'; });
-    const n = reduced ? bronnen.length : 14;
+    const n = bronnen.length;
     for (let i = 0; i < n; i++) {
       const f = bronnen[i % bronnen.length].cloneNode();
       f.dataset.kopie = '1'; f.alt = ''; f.style.visibility = 'visible';
       dump.appendChild(f);
       const x = -50 + (Math.random() - 0.5) * 70, y = -50 + (Math.random() - 0.5) * 46, r = (Math.random() - 0.5) * 34;
       gsap.set(f, { xPercent: x, yPercent: y, rotation: r });
-      gsap.from(f, { y: -window.innerHeight * 0.9, rotation: r + (i % 2 ? 40 : -40), scale: 1.15, duration: 0.55, ease: 'back.out(1.1)', delay: 0.4 + i * 0.42 });
+      gsap.from(f, { y: -window.innerHeight * 0.9, rotation: r + (i % 2 ? 40 : -40), scale: 1.15, duration: 0.55, ease: 'back.out(1.1)', delay: 0.4 + i * 0.6 });
     }
     basis(s);
   },
@@ -187,7 +187,7 @@ const anims = {
   },
 };
 
-/* ---------- de stem van Thijs ---------- */
+/* ---------- het gesproken bericht van Sterrenstof ---------- */
 const stem = $('#stem');
 const ondertitel = $('#ondertitel');
 let muziekWasAan = false, analyser = null, golfData = null, regelNu = -1;

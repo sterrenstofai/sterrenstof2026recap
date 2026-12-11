@@ -40,7 +40,7 @@ const slug = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').rep
     if (info.anim === 'start') d = 5;
     else if (info.anim === 'samen') d = 7;
     else if (info.anim === 'quiz') d = 10;
-    else if (info.anim === 'bericht') d = 54;
+    else if (info.anim === 'bericht') d = 21;
     else if (info.video) d = Math.min(16, Math.max(6.5, info.video));
     else d = info.duur !== undefined ? +info.duur : 6.5;
     const n = Math.round(d * FPS);

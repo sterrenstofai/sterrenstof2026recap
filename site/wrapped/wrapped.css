@@ -114,7 +114,7 @@ button { font: inherit; }
 .helm { width: 17%; }
 
 /* achter de schermen */
-.dump { position: absolute; left: 0; right: 0; top: 24%; bottom: 96px; z-index: 2; }
+.dump { position: absolute; left: 0; right: 0; top: 24%; bottom: 96px; z-index: 1; }
 .dump__foto { position: absolute; left: 50%; top: 50%; width: 54%; aspect-ratio: 3 / 4; object-fit: cover; background: var(--vel); padding: 8px 8px 30px; box-shadow: 0 14px 34px rgba(16, 27, 51, .35); }
 
 /* 7 · genre */
@@ -197,6 +197,16 @@ button { font: inherit; }
 .muziek iframe { display: block; border: 0; }
 
 @media (prefers-reduced-motion: reduce) { .achter { transition: none; } }
+
+/* lage schermen (kleine telefoon met browserbalken): alles boven de speler houden */
+@media (max-height: 700px) {
+  .s__in--boven { padding-top: 78px; }
+  .data { gap: 8px; }
+  .data li { padding: 10px 14px; gap: 3px; }
+  .data b { font-size: 18px; }
+  .dump { top: 160px; }
+  .dump__foto { width: 44%; }
+}
 
 /* exporteren naar losse video's (?export) */
 .is-export .balken, .is-export .knopje, .is-export .muziek, .is-export .geluid-aan,

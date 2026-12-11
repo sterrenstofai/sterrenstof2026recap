@@ -1,6 +1,6 @@
 # Per beeldje (30 fps) de hoogte van de 12 staafjes, zoals de AnalyserNode in de browser ze zou geven.
 import subprocess, json, numpy as np
-src = __import__('os').path.join(__import__('os').path.dirname(__file__), '../../site') + '/public/media/wrapped/bericht-thijs.m4a'
+src = __import__('os').path.join(__import__('os').path.dirname(__file__), '../../site') + '/public/media/wrapped/bericht-sterrenstof.m4a'
 sr = 44100
 raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', src, '-ac', '1', '-ar', str(sr), '-f', 'f32le', '-'], capture_output=True).stdout
 a = np.frombuffer(raw, dtype=np.float32)
