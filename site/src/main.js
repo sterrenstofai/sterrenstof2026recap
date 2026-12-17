@@ -169,8 +169,6 @@ function setupScroll() {
   ScrollTrigger.create({ trigger: '#jtb', start: 'top bottom', end: 'bottom top', onToggle: (self) => { zicht.jtb = self.isActive; kies(); } });
   setupJtb();
   setupMerken();
-  ScrollTrigger.create({ trigger: '#sheltersuit', start: 'top bottom', end: 'bottom top', onToggle: (self) => { zicht.ss = self.isActive; kies(); } });
-  setupSheltersuit();
   ScrollTrigger.create({ trigger: '#slo', start: 'top bottom', end: 'bottom top', onToggle: (self) => { zicht.slo = self.isActive; kies(); } });
   setupSlo();
   ScrollTrigger.create({ trigger: '#opening', start: 'top bottom', end: 'bottom top', onToggle: (self) => { zicht.opening = self.isActive; kies(); } });
@@ -410,25 +408,6 @@ function werkOpent(sectie) {
   });
 }
 
-/* ---------- 05 · Sheltersuit ---------- */
-function setupSheltersuit() {
-  const a = golf && golf.abri;
-  if (reduced || !a) {
-    if (a) { REVEAL.abriEcht.value = 2; REVEAL.abriKopie.value = 2; Object.assign(a, { draai: 0, schaal: 1, aan: 1 }); }
-  } else {
-    const tl = gsap.timeline({ paused: true, defaults: { duration: 6, ease: 'power4.out' } }).timeScale(0.75)
-      .fromTo(REVEAL.abriKopie, { value: -0.85 }, { value: 1.2 }, 0)
-      .fromTo(REVEAL.abriEcht, { value: -0.85 }, { value: 1.2 }, 0.3)
-      .fromTo(a, { draai: Math.PI * 0.5 }, { draai: 0, duration: 3 }, 0)
-      .fromTo(a, { schaal: 0.7 }, { schaal: 1, duration: 3, ease: 'power4.inOut' }, 0)
-      .to(a, { aan: 1, duration: 2.5, ease: 'power2.out' }, 2.2);
-    ScrollTrigger.create({ trigger: '#sheltersuit', start: 'top 85%', once: true, onEnter: () => tl.play() });
-    ScrollTrigger.create({ trigger: '#sheltersuit', start: 'top top', end: 'bottom top', scrub: true, onUpdate: (self) => { a.scroll = self.progress; } });
-  }
-  momentTekst('#sheltersuit');
-  werkOpent('#ss-werk');
-}
-
 /* ---------- 06 · Explorius ---------- */
 function setupExplorius() {
   const k = golf && golf.skelet;
@@ -542,7 +521,7 @@ function setupSlot() {
 function setupMomenten() {
   const stippen = [...document.querySelectorAll('.momenten__stippen li')];
   const zet = (i) => stippen.forEach((s, k) => s.classList.toggle('is-nu', k === i));
-  [['#opening', 0], ['#kaart', 0], ['#blauw', 1], ['#reis', 1], ['#slo', 2], ['#slo-werk', 2], ['#sheltersuit', 3], ['#ss-werk', 3], ['#explorius', 4], ['#jtb', 5], ['#jtb-werk', 5], ['.case:nth-of-type(1)', 6], ['.case:nth-of-type(2)', 7], ['.case:nth-of-type(3)', 8], ['.case:nth-of-type(4)', 9], ['#wal', 10], ['#slot', 11]].forEach(([sel, i]) => {
+  [['#opening', 0], ['#kaart', 0], ['#blauw', 1], ['#reis', 1], ['#slo', 2], ['#slo-werk', 2], ['#explorius', 3], ['#jtb', 4], ['#jtb-werk', 4], ['.case:nth-of-type(1)', 5], ['.case:nth-of-type(2)', 6], ['.case:nth-of-type(3)', 7], ['#wal', 8], ['#slot', 9]].forEach(([sel, i]) => {
     ScrollTrigger.create({ trigger: sel, start: 'top 50%', end: 'bottom 50%', onToggle: (self) => self.isActive && zet(i) });
   });
 }

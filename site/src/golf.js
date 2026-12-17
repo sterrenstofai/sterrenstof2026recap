@@ -6,7 +6,6 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import ringPatroon from './img/ring-patroon.jpg';
-import abriPoster from './img/abri-poster.jpg';
 import jtbKaart0 from './img/jtb-kaart-0.jpg';
 import jtbKaart1 from './img/jtb-kaart-1.jpg';
 import jtbKaart2 from './img/jtb-kaart-2.jpg';
@@ -1206,7 +1205,7 @@ export function createGolf(canvas, { small = false, reduced = false } = {}) {
   const staal = toonMaterial({ lit: 0x2a3a5c, shade: 0x141d33, ...ar });
   const sneeuw = toonMaterial({ lit: 0xf3ecdc, shade: 0xc3cede, ...ar });
   const glas = new THREE.MeshBasicMaterial({ color: new THREE.Color().setHex(0x9fb6d8, THREE.LinearSRGBColorSpace), transparent: true, opacity: 0.18, depthWrite: false });
-  const posterTex = new THREE.TextureLoader().load(abriPoster);
+  const posterTex = new THREE.Texture(); // de poster van Sheltersuit is weggehaald; deze scène wordt niet meer getoond
   posterTex.colorSpace = THREE.NoColorSpace;
   const posterMat = flatMaterial({ map: posterTex, ...ar });
   const doos = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); aGroep.add(m); return m; };
