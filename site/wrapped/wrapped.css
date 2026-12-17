@@ -139,6 +139,7 @@ button { font: inherit; }
 .lijst__stip--duin { background-image: url('../src/img/sneeuw-duinen.jpg'); }
 .lijst__stip--rimpel { background-image: url('../src/img/slo-vloer.jpg'); }
 .lijst b { font-weight: 500; font-size: 17px; line-height: 1.1; }
+.lijst b:last-child { grid-row: 1 / 3; } /* naam zonder tweede regel: midden naast het stipje */
 .lijst i { font-style: normal; font-size: 13px; opacity: .75; }
 
 /* het werk */
